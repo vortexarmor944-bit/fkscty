@@ -163,6 +163,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
   <header class="top"><button class="icon-btn" id="btn-review-back" aria-label="Kembali">‹</button><div><div class="sub">Langkah 4–5</div><h1>Periksa &amp; Edit</h1></div></header>
   <main>
     <div class="note warn"><b>Belum dikirim.</b> Periksa semua data dulu.</div>
+    <div id="r-dobel" class="note err" hidden role="alert"></div>
     <div class="card">
       <label class="field" style="flex-direction:row;align-items:center;gap:10px;min-height:44px;cursor:pointer"><input type="checkbox" id="r-spx" style="width:22px;height:22px;accent-color:var(--g)"><span class="lbl" style="margin:0">Resi SPX Instant / Sameday</span></label>
       <div id="r-spx-box" hidden style="display:flex;flex-direction:column;gap:14px">
@@ -515,7 +516,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '922754160e';
+  var APP_VERSION = '6ab72f17c1';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -748,6 +749,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       S.resi = ''; S.ekspedisi = ''; S.eksYakin = true; S.kodeToko = ''; S.catatan = ''; S.pengirim = ''; S.items = [];
       S.pesanan = ''; S.wajibPesanan = false;
       S.spx = false; S.spxLayanan = ''; S.pickup = ''; S.ocrResi = ''; S.ocrEks = ''; S.ocrYakin = true;
+      S.dobelKey = null; S.dobel = null; S.dobelOk = false;
       $('r-cat').value = ''; $('r-pickup').value = '';
     }
     var resi = String(o.nomor_resi || '').replace(/\s/g, '').toUpperCase();
@@ -779,7 +781,36 @@ if (typeof module !== 'undefined') module.exports = Core;
     else if (S.spx) setSpx(true);
     if (append) toast('Foto ditambahkan.');
     showReview();
+    renderDobel(); cekDobel();
   }
+  /* ---------- cek resi dobel (laporan 7 hari terakhir, semua HP) ---------- */
+  var dobelTimer = null, dobelSeq = 0;
+  function cekDobel() {
+    var resi = S.resi || '', pesanan = S.pesanan || '';
+    var key = resi + '|' + pesanan;
+    if (S.dobelKey === key) return;
+    S.dobelKey = key; S.dobel = null; S.dobelOk = false; renderDobel();
+    if (!resi && !pesanan) return;
+    var seq = ++dobelSeq;
+    api({ action: 'cekResi', resi: resi, pesanan: pesanan }).then(function (j) {
+      if (seq !== dobelSeq) return;
+      S.dobel = (j.dobel || []).length ? j.dobel : null; renderDobel();
+    }).catch(function () {});
+  }
+  function cekDobelNanti() { clearTimeout(dobelTimer); dobelTimer = setTimeout(cekDobel, 900); }
+  function renderDobel() {
+    var box = $('r-dobel');
+    if (!S.dobel) { box.hidden = true; return; }
+    var d = S.dobel[0];
+    var lain = S.dobel.length > 1 ? ' (dan ' + (S.dobel.length - 1) + ' kiriman lain)' : '';
+    var siapa = d.operator ? ' oleh <b>' + esc(d.operator) + '</b>' : '';
+    note(box, S.dobelOk ? 'warn' : 'err',
+      '<div style="display:flex;flex-direction:column;gap:10px"><div><b>Resi ini sudah pernah dikirim.</b> ' + esc(d.tanggal) + ' jam ' + esc(d.jam) + siapa + ' · ' + esc(d.ekspedisi) + ' · ' + esc(d.toko) + lain + '.</div>' +
+      (S.dobelOk ? '<div>Anda memilih tetap kirim.</div>' : '<button type="button" class="btn btn-o" style="min-height:44px">Tetap kirim</button>') + '</div>');
+    var b = box.querySelector('button');
+    if (b) b.onclick = function () { S.dobelOk = true; renderDobel(); note($('r-err')); };
+  }
+
   /* Resi SPX Instant / Sameday: tidak ada nomor resi, pakai No. Pesanan + layanan + jam pick up. */
   function isSpxInstant(o) {
     return o.label_instant_sameday === true || String(o.label_instant_sameday) === 'true' ||
@@ -816,7 +847,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (this.checked && !S.spx) { S.ocrResi = S.resi; S.ocrEks = S.ekspedisi; S.ocrYakin = S.eksYakin; }
     setSpx(this.checked);
     $('r-resi').value = S.resi || ''; $('r-eksp').value = S.ekspedisi || '';
-    renderSpx(); renderReviewTop(); refreshReview();
+    renderSpx(); renderReviewTop(); refreshReview(); cekDobelNanti();
   };
   $('r-pickup').oninput = function () { S.pickup = this.value.trim(); refreshReview(); };
   function showReview() {
@@ -846,10 +877,10 @@ if (typeof module !== 'undefined') module.exports = Core;
     else note(en);
   }
   function refreshReview() { $('r-prev').textContent = Core.captionResi(S); }
-  $('r-resi').oninput = function () { S.resi = this.value.replace(/\s/g, '').toUpperCase(); refreshReview(); };
+  $('r-resi').oninput = function () { S.resi = this.value.replace(/\s/g, '').toUpperCase(); refreshReview(); cekDobelNanti(); };
   $('r-eksp').onchange = function () { S.ekspedisi = this.value; S.eksYakin = true; renderReviewTop(); refreshReview(); };
   $('r-cat').oninput = function () { S.catatan = this.value; refreshReview(); };
-  $('r-pesanan').oninput = function () { S.pesanan = this.value.replace(/\s/g, '').toUpperCase(); if (S.spx) S.resi = S.pesanan; refreshReview(); };
+  $('r-pesanan').oninput = function () { S.pesanan = this.value.replace(/\s/g, '').toUpperCase(); if (S.spx) S.resi = S.pesanan; refreshReview(); cekDobelNanti(); };
   $('r-add-item').onclick = function () { S.items.push(newItem()); renderItems('r-items', refreshReview); refreshReview(); };
   $('btn-review-back').onclick = goHome;
   $('btn-review-next').onclick = function () {
@@ -866,6 +897,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (S.wajibPesanan && !S.spx && !S.pesanan) miss.push('nomor pesanan (wajib untuk FLEXI)');
     miss = miss.concat(itemsMissing());
     if (miss.length) { note($('r-err'), 'err', 'Lengkapi dulu: ' + miss.join(', ') + '.'); return; }
+    if (S.dobel && !S.dobelOk) { note($('r-err'), 'err', 'Resi ini sudah pernah dikirim. Periksa dulu, lalu tekan "Tetap kirim" di atas kalau memang mau dikirim lagi.'); $('r-dobel').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     note($('r-err'));
     var head = S.spx
       ? [['Layanan', S.spxLayanan], ['No. pesanan', S.pesanan], ['Jam pick up', S.pickup], ['Toko', (shopBy(S.kodeToko) || {}).nama + ' · ' + S.kodeToko]]
