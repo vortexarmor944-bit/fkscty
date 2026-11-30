@@ -290,15 +290,26 @@ var Core = (function () {
       list(r.kata_logo).forEach(function (k) { keys.push({ k: norm(k), nama: r.nama }); });
     });
     keys.sort(function (a, b) { return b.k.length - a.k.length; });
+    var logo = null;
     if (t) {
       for (var i = 0; i < keys.length; i++) {
-        if (keys[i].k && t.indexOf(keys[i].k) !== -1) return { nama: keys[i].nama, yakin: true };
+        if (keys[i].k && t.indexOf(keys[i].k) !== -1) { logo = keys[i].nama; break; }
       }
     }
     var r0 = String(resi || '').toUpperCase().replace(/\s/g, '');
     var hits = rows.filter(function (r) {
       return list(r.awalan).some(function (p) { return p && r0.indexOf(p.toUpperCase()) === 0; });
     });
+    var punyaAwalan = function (nama) {
+      return rows.some(function (r) { return r.nama === nama && list(r.awalan).some(function (p) { return p; }); });
+    };
+    if (logo) {
+      // Logo cocok dengan awalan resi (mis. JY → J&T / JNE YES dibedakan logo), atau ekspedisi tanpa awalan (J&T Cargo).
+      if (!hits.length || !punyaAwalan(logo) || hits.some(function (r) { return r.nama === logo; })) return { nama: logo, yakin: true };
+      // Logo bertentangan dengan awalan resi yang jelas (mis. CM… tapi terbaca Shopee/SPX) → percaya awalan.
+      if (hits.length === 1) return { nama: hits[0].nama, yakin: true };
+      return { nama: hits[0].nama, yakin: false };
+    }
     if (hits.length) return { nama: hits[0].nama, yakin: hits.length === 1 };
     return { nama: '', yakin: false };
   }
@@ -516,7 +527,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '6ab72f17c1';
+  var APP_VERSION = '4bfc746c38';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
