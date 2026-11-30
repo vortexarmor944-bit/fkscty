@@ -573,7 +573,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '5313beeaf5';
+  var APP_VERSION = '382a12a21c';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1244,7 +1244,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       if (admKelas.filter) return motor ? (!m.kelas || m.kelas_tebakan === 'ya') : (!m.kelas_reguler || !m.kelas_spunbond || m.kelas_tebakan === 'ya');
       return true;
     });
-    var gRef = grupHarga()[0] || 'TX, TO';
+    var gRef = grupHarga().filter(function (g) { return /\bTOV\b/.test(g); })[0] || grupHarga()[0] || 'TOV';
     var rb = function (n) { return (Math.round(n / 100) / 10).toString().replace('.', ',') + 'rb'; };
     var hargaKelas = function (bahan, k) {
       var hs = A.harga.filter(function (h) { return h.toko === gRef && h.bahan === bahan && h.kelas === k; }).map(function (h) { return angka(h.harga_beli); }).filter(Boolean);
@@ -1263,7 +1263,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     var nTeb = pasti.length;
     var html = '<input id="k-q" class="up" placeholder="Cari tipe ' + (motor ? 'motor' : 'mobil') + '…" value="' + esc(admKelas.q) + '" autocomplete="off">' +
       '<div class="chips" id="k-jenis">' + chipsHtml([['mobil', 'Mobil'], ['motor', 'Motor']], admKelas.jenis, 'data-j') + '</div>' +
-      '<div class="note info">Harga di pilihan kelas = harga beli ' + esc(gRef) + (motor ? '' : ' (Reguler: Polos \u2013 Strip 3)') + '. TOV 5rb lebih murah.</div>' +
+      '<div class="note info">Harga di pilihan kelas = harga beli ' + esc(gRef) + (motor ? '' : ' (Reguler: Polos \u2013 Strip 2)') + '. TX/TO 5rb lebih mahal.</div>' +
       '<label class="adm-check"><input type="checkbox" id="k-filter"' + (admKelas.filter ? ' checked' : '') + '> Hanya yang tebakan / belum ada kelas</label>' +
       (q && !ada ? '<button type="button" class="btn btn-o" id="k-add">+ Tambah "' + esc(admKelas.q.toUpperCase()) + '" sebagai ' + (motor ? 'motor' : 'mobil') + '</button>' : '') +
       '<div class="sub">' + hasil.length + ' ' + (motor ? 'motor' : 'mobil') + (hasil.length > 80 ? ' · tampil 80 pertama, ketik untuk mencari' : '') + '</div>' +
