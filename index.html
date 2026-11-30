@@ -78,7 +78,10 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .adm-grid td:first-child{font-weight:700;text-align:left;padding-left:10px;white-space:nowrap}
 .adm-grid input{width:78px;min-height:40px;padding:6px;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
 .adm-row{background:#fff;border:1.5px solid #E1E8E4;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.adm-row.teb{border-color:#9cc2ea}
+.adm-row.teb{border-color:#9cc2ea}.adm-row.ok{border-color:#8fd0ae;background:#F3FBF6}
+.tag.ok{background:#DDF3E6;color:#0F6B47}
+.adm-more{border:0;background:none;color:var(--mut);font-size:13px;font-weight:700;min-height:36px;padding:0;cursor:pointer;text-align:left}
+.adm-ps{flex:1 1 100%;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px;margin-top:-4px}.adm-ps[hidden]{display:none}
 .adm-row .n{font-weight:700;font-size:14px;flex:1}
 .adm-sels{display:flex;gap:6px;flex:1 1 100%}.adm-sel{flex:1}.adm-sel select{width:100%}
 .adm-sel{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}
@@ -573,7 +576,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '382a12a21c';
+  var APP_VERSION = '3d58778c5e';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1184,9 +1187,9 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('adm-pin').onkeydown = function (e) { if (e.key === 'Enter') $('btn-adm-login').onclick(); };
 
   function renderAdmin() {
-    var nCek = A.cek.length;
+    var nCek = cekGrup().aktif;
     $('adm-tabs').innerHTML = chipsHtml([['harga', 'Harga'], ['kelas', 'Kelas'], ['biaya', 'Biaya'], ['laba', 'Laba'], ['cek', 'Cek' + (nCek ? ' (' + nCek + ')' : '')]], admTab, 'data-t');
-    $('adm-tabs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { admTab = b.dataset.t; renderAdmin(); }; });
+    $('adm-tabs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { admTab = b.dataset.t; cekSelesai = {}; renderAdmin(); }; });
     $('adm-bulan').innerHTML = chipsHtml([bulanIni(0), bulanIni(-1)], A.bulan, 'data-b');
     $('adm-bulan').hidden = admTab === 'harga' || admTab === 'kelas';
     $('adm-bulan').querySelectorAll('button').forEach(function (b) { b.onclick = function () { if (b.dataset.b !== A.bulan) loadAdmin(b.dataset.b); }; });
@@ -1234,6 +1237,26 @@ if (typeof module !== 'undefined') module.exports = Core;
     };
   }
 
+  function refHarga() { return grupHarga().filter(function (g) { return /\bTOV\b/.test(g); })[0] || grupHarga()[0] || 'TOV'; }
+  function rbAngka(n) { return (Math.round(n / 100) / 10).toString().replace('.', ',') + 'rb'; }
+  function hargaKelas(bahan, k) {
+    var g = refHarga();
+    var hs = A.harga.filter(function (h) { return h.toko === g && h.bahan === bahan && h.kelas === k; }).map(function (h) { return angka(h.harga_beli); }).filter(Boolean);
+    if (!hs.length) return k;
+    var lo = Math.min.apply(null, hs), hi = Math.max.apply(null, hs);
+    return k + '  ' + (lo === hi ? rbAngka(lo) : rbAngka(lo).replace('rb', '') + '\u2013' + rbAngka(hi));
+  }
+  function selKelas(val, opsi, attr, label, bahan) {
+    return '<label class="adm-sel"><span>' + label + '</span><select ' + attr + '><option value="">\u2013</option>' +
+      opsi.map(function (o) { return '<option value="' + o + '"' + (o === val ? ' selected' : '') + '>' + esc(hargaKelas(bahan, o)) + '</option>'; }).join('') + '</select></label>';
+  }
+  function pastiBisa(m, motor) { return motor ? !!m.kelas : !!(m.kelas_reguler || m.kelas_spunbond); }
+  function perluCek(m, motor) { return !m || m.kelas_tebakan === 'ya' || (motor ? !m.kelas : !m.kelas_reguler); }
+  function selsHtml(m, motor) {
+    return motor ? selKelas(m.kelas, A.kelas.motor, 'data-f="kelas"', 'Kelas', 'motor')
+      : selKelas(m.kelas_reguler, A.kelas.reguler, 'data-f="reguler"', 'Reguler', 'reguler') + selKelas(m.kelas_spunbond, A.kelas.spunbond, 'data-f="spunbond"', 'Spunbond', 'spunbond');
+  }
+
   /* ----- Kelas ----- */
   function renderKelas() {
     var motor = admKelas.jenis === 'motor';
@@ -1244,20 +1267,9 @@ if (typeof module !== 'undefined') module.exports = Core;
       if (admKelas.filter) return motor ? (!m.kelas || m.kelas_tebakan === 'ya') : (!m.kelas_reguler || !m.kelas_spunbond || m.kelas_tebakan === 'ya');
       return true;
     });
-    var gRef = grupHarga().filter(function (g) { return /\bTOV\b/.test(g); })[0] || grupHarga()[0] || 'TOV';
-    var rb = function (n) { return (Math.round(n / 100) / 10).toString().replace('.', ',') + 'rb'; };
-    var hargaKelas = function (bahan, k) {
-      var hs = A.harga.filter(function (h) { return h.toko === gRef && h.bahan === bahan && h.kelas === k; }).map(function (h) { return angka(h.harga_beli); }).filter(Boolean);
-      if (!hs.length) return k;
-      var lo = Math.min.apply(null, hs), hi = Math.max.apply(null, hs);
-      return k + '  ' + (lo === hi ? rb(lo) : rb(lo).replace('rb', '') + '\u2013' + rb(hi));
-    };
-    var sel = function (val, opsi, attr, label, bahan) {
-      return '<label class="adm-sel"><span>' + label + '</span><select ' + attr + '><option value="">\u2013</option>' +
-        opsi.map(function (o) { return '<option value="' + o + '"' + (o === val ? ' selected' : '') + '>' + esc(hargaKelas(bahan, o)) + '</option>'; }).join('') + '</select></label>';
-    };
+    var gRef = refHarga(), sel = selKelas;
+    var bisaPasti = function (m) { return pastiBisa(m, motor); };
     var ada = list.some(function (m) { return Core.norm(m.tipe) === q; });
-    var bisaPasti = function (m) { return motor ? !!m.kelas : !!(m.kelas_reguler || m.kelas_spunbond); };
     var tampil = hasil.slice(0, 80);
     var pasti = tampil.filter(function (m) { return m.kelas_tebakan === 'ya' && bisaPasti(m); });
     var nTeb = pasti.length;
@@ -1299,21 +1311,21 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
     });
   }
-  function benarkanKelas(list, motor) {
+  function benarkanKelas(list, motor, lalu) {
     toast('Menyimpan\u2026');
     admApi({ action: 'adminBenarKelas', jenis: motor ? 'motor' : 'mobil', tipe: list.map(function (m) { return m.tipe; }) }).then(function (j) {
       list.forEach(function (m) { m.kelas_tebakan = ''; });
       toast(list.length === 1 ? 'Kelas ' + list[0].tipe + ' dipastikan.' : j.n + ' kelas dipastikan.');
-      return loadAdmin();
-    }).catch(function (e) { toast('Gagal menyimpan: ' + e.message); renderKelas(); });
+      if (lalu) lalu(); else return loadAdmin();
+    }).catch(function (e) { toast('Gagal menyimpan: ' + e.message); (lalu || renderKelas)(); });
   }
-  function simpanKelas(m, motor, baru) {
+  function simpanKelas(m, motor, baru, lalu) {
     var body = { action: 'adminSetKelas', jenis: motor ? 'motor' : 'mobil', tipe: m.tipe, kelas: m.kelas, reguler: m.kelas_reguler, spunbond: m.kelas_spunbond };
     admApi(body).then(function () {
       m.kelas_tebakan = '';
-      if (baru) { (motor ? A.motor : A.mobil).push(m); admKelas.q = m.tipe; }
+      if (baru) { (motor ? A.motor : A.mobil).push(m); if (!lalu) admKelas.q = m.tipe; }
       toast('Kelas ' + m.tipe + ' tersimpan.');
-      renderKelas();
+      (lalu || renderKelas)();
     }).catch(function (e) { toast('Gagal menyimpan: ' + e.message); });
   }
 
@@ -1376,26 +1388,69 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
 
   /* ----- Cek ----- */
+  /* kelompokkan pesanan bermasalah per tipe kendaraan */
+  var cekSelesai = {};
+  function cekGrup() {
+    var peta = {}, urut = [], lain = [];
+    var cari = function (motor, tipe) { var n = Core.norm(tipe); return (motor ? A.motor : A.mobil).filter(function (m) { return Core.norm(m.tipe) === n; })[0]; };
+    A.cek.forEach(function (c) {
+      var baris = function (x) { return String(x || '').split('\n').map(function (t) { return t.replace(/^\s*\d+\.\s*/, '').trim(); }).filter(String); };
+      var tipe = baris(c.tipe), jenis = baris(c.jenis), kena = 0;
+      tipe.forEach(function (t, i) {
+        t = t.replace(/\s*\(\d+\s*pcs\)\s*$/i, '');
+        var motor = String(jenis.length > 1 ? jenis[i] : jenis[0] || '').toLowerCase() === 'motor';
+        var m = cari(motor, t), key = (motor ? 'motor:' : 'mobil:') + Core.norm(t);
+        if (!perluCek(m, motor) && !cekSelesai[key]) return;
+        kena++;
+        if (!peta[key]) { peta[key] = { key: key, tipe: m ? m.tipe : t.toUpperCase(), motor: motor, m: m, pesanan: [] }; urut.push(peta[key]); }
+        peta[key].pesanan.push(c);
+      });
+      if (!kena && !c.tebakan) lain.push(c);
+    });
+    urut.sort(function (x, y) { return y.pesanan.length - x.pesanan.length; });
+    return { grup: urut, lain: lain, aktif: urut.filter(function (g) { return !cekSelesai[g.key]; }).length + lain.length };
+  }
   function renderCek() {
-    if (!A.cek.length) { $('adm-content').innerHTML = '<div class="note ok">Semua kiriman ' + esc(A.bulan) + ' sudah punya harga beli pasti.</div>'; return; }
-    var kurang = A.cek.filter(function (c) { return !c.tebakan; }).length;
-    var html = '<div class="note warn">' + (kurang ? kurang + ' kiriman belum punya harga beli. ' : '') + (A.cek.length - kurang ? (A.cek.length - kurang) + ' kiriman memakai kelas tebakan (biru di laporan). ' : '') +
-      'Atur kelasnya, harga di laporan otomatis terisi.</div>' +
-      A.cek.map(function (c, i) {
+    var C = cekGrup();
+    if (!C.grup.length && !C.lain.length) { $('adm-content').innerHTML = '<div class="note ok">Semua kiriman ' + esc(A.bulan) + ' sudah punya harga beli pasti.</div>'; return; }
+    var aktif = C.grup.filter(function (g) { return !cekSelesai[g.key]; });
+    var html = '<div class="note warn">' + (aktif.length ? aktif.length + ' tipe kendaraan perlu dicek kelasnya. Pilih kelas atau tekan \u2713 Benar, harga di laporan otomatis ikut. ' : '') +
+      (C.lain.length ? C.lain.length + ' kiriman bermasalah bukan karena kelas (lihat bawah).' : '') + '</div>' +
+      C.grup.map(function (g, i) {
+        var m = g.m || { tipe: g.tipe, kelas: '', kelas_reguler: '', kelas_spunbond: '', kelas_tebakan: '' };
+        var selesai = cekSelesai[g.key], teb = m.kelas_tebakan === 'ya', belum = !g.m || !pastiBisa(m, g.motor);
+        return '<div class="adm-row' + (selesai ? ' ok' : teb ? ' teb' : '') + '" data-i="' + i + '"><div class="n">' + esc(g.tipe) +
+          ' <span class="tag ' + (selesai ? 'ok' : belum ? 'red' : '') + '">' + (selesai ? '\u2713 tersimpan' : belum ? 'belum ada kelas' : 'tebakan') + '</span>' +
+          (g.motor ? ' <span class="tag">motor</span>' : '') +
+          (!selesai && teb && !belum ? '<br><button type="button" class="adm-ok">\u2713 Benar</button>' : '') + '</div>' +
+          '<div class="adm-sels">' + selsHtml(m, g.motor) + '</div>' +
+          '<button type="button" class="adm-more" data-i="' + i + '">Lihat ' + g.pesanan.length + ' pesanan \u25be</button>' +
+          '<div class="adm-ps" hidden>' + g.pesanan.map(function (c) {
+            return '<div>' + esc(c.tanggal) + ' \u00b7 ' + esc(tokoPendek(c.toko)) + ' \u00b7 ' + esc(String(c.warna).replace(/\n/g, ', ')) + '</div>';
+          }).join('') + '</div></div>';
+      }).join('') +
+      (C.lain.length ? '<div class="adm-sub" style="margin-top:6px">Bukan masalah kelas</div>' + C.lain.map(function (c) {
         return '<div class="adm-row" style="flex-direction:column;align-items:stretch;gap:6px"><div class="n">' + esc(c.tipe).replace(/\n/g, '<br>') + '</div>' +
-          '<div class="sub">' + esc(c.tanggal) + ' · ' + esc(tokoPendek(c.toko)) + ' · ' + esc(String(c.warna).replace(/\n/g, ', ')) + '</div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tag ' + (c.tebakan ? '' : 'red') + '">' + esc(c.tebakan ? 'Kelas tebakan' : (c.alasan || 'Belum ada harga')) + '</span>' +
-          '<button type="button" class="adm-link" data-i="' + i + '">Atur kelas ›</button></div></div>';
-      }).join('');
+          '<div class="sub">' + esc(c.tanggal) + ' \u00b7 ' + esc(tokoPendek(c.toko)) + ' \u00b7 ' + esc(String(c.warna).replace(/\n/g, ', ')) + '</div>' +
+          '<span class="tag red">' + esc(c.alasan || 'Belum ada harga') + '</span></div>';
+      }).join('') : '');
     $('adm-content').innerHTML = html;
-    $('adm-content').querySelectorAll('.adm-link').forEach(function (b) {
-      b.onclick = function () {
-        var c = A.cek[+b.dataset.i];
-        var tipe = String(c.tipe).split('\n')[0].replace(/^\s*\d+\.\s*/, '').replace(/\s*\(\d+\s*pcs\)\s*$/i, '');
-        var j = String(c.jenis).split('\n')[0].replace(/^\s*\d+\.\s*/, '').toLowerCase();
-        admKelas = { q: tipe, jenis: j === 'motor' ? 'motor' : 'mobil', filter: false };
-        admTab = 'kelas'; renderAdmin();
-      };
+    var tandai = function (g) { cekSelesai[g.key] = true; renderAdmin(); };
+    $('adm-content').querySelectorAll('.adm-row[data-i]').forEach(function (row) {
+      var g = C.grup[+row.dataset.i];
+      var more = row.querySelector('.adm-more'), ps = row.querySelector('.adm-ps');
+      more.onclick = function () { ps.hidden = !ps.hidden; more.textContent = (ps.hidden ? 'Lihat ' : 'Tutup ') + g.pesanan.length + ' pesanan ' + (ps.hidden ? '\u25be' : '\u25b4'); };
+      var ok = row.querySelector('.adm-ok');
+      if (ok) ok.onclick = function () { ok.disabled = true; benarkanKelas([g.m], g.motor, function () { tandai(g); }); };
+      row.querySelectorAll('select').forEach(function (sl) {
+        sl.onchange = function () {
+          var baru = !g.m;
+          if (baru) g.m = { tipe: g.tipe, kata_kunci: '', kelas: '', kelas_reguler: '', kelas_spunbond: '', kelas_tebakan: '' };
+          if (g.motor) g.m.kelas = sl.value;
+          else if (sl.dataset.f === 'reguler') g.m.kelas_reguler = sl.value; else g.m.kelas_spunbond = sl.value;
+          simpanKelas(g.m, g.motor, baru, function () { tandai(g); });
+        };
+      });
     });
   }
 
