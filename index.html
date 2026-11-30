@@ -86,6 +86,14 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .by-row .it{font-size:14px}.by-row .it b{font-weight:700}.by-row .it>span:first-child{font-weight:600}
 .by-row .hg{margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap}
 .by-row select{min-height:40px;font-size:13px;border-radius:9px;border:1.5px solid var(--bd);background:#fff;width:100%}
+.by-hg{border:0;background:#EEF4F1;border-radius:8px;padding:2px 8px;cursor:pointer;color:var(--ink);font-family:inherit;min-height:32px}
+.by-old{font-size:12px;color:var(--mut);font-weight:400}
+.by-sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.by-sheet[hidden]{display:none}
+.by-card{background:#fff;border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto}
+.by-h{font-weight:700;font-size:16px}
+.by-opt{display:flex;justify-content:space-between;min-height:44px;padding:0 14px;border:1.5px solid #E1E8E4;border-radius:12px;background:#fff;font-size:15px;font-family:inherit;cursor:pointer;align-items:center}
+.by-opt.on{border-color:var(--g);color:var(--g);font-weight:700}.by-opt:disabled{opacity:.45}
 .by-txt{margin:0;background:#fff;border:1.5px solid #E1E8E4;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;white-space:pre-wrap;font-family:inherit;max-height:260px;overflow:auto}
 .adm-bar{position:sticky;top:0;z-index:5;background:var(--bg,#F3F6F5);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .adm-cb{display:inline-block;padding:0;min-height:0;width:20px;height:20px;accent-color:var(--g);vertical-align:-4px;margin:0 4px 0 0}
@@ -214,6 +222,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
     <div id="by-list" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="sub">Teks untuk WA supplier</div>
     <pre id="by-txt" class="by-txt"></pre>
+    <div id="by-sheet" class="by-sheet" hidden></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button type="button" class="btn btn-o" id="by-copy">Salin</button>
       <button type="button" class="btn btn-p" id="by-wa">Kirim ke WA</button>
@@ -606,7 +615,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '0e2bc9122e';
+  var APP_VERSION = 'ab58d11221';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1506,12 +1515,14 @@ if (typeof module !== 'undefined') module.exports = Core;
   /* =====================================================================
    * KALKULATOR BAYAR SUPPLIER (harga beli TOV semua toko, rentang tanggal+jam)
    * ===================================================================== */
-  var BY = null, byTimer = null;
+  var BY = null, byTimer = null, byUbah = {};
+  function byKey(it) { return it.tipe + '|' + it.bahan + '|' + it.varian; }
   var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   function byFmt(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + '.' + m[5] : ''; }
   function byK(n) { return (n / 1000).toLocaleString('id-ID') + 'k'; }
   function openBayar() {
     show('s-bayar');
+    byUbah = {};
     $('by-list').innerHTML = ''; $('by-txt').textContent = '';
     loadBayar('', '');
   }
@@ -1526,7 +1537,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       renderBayar();
     }).catch(function (e) { note($('by-msg'), 'err', esc(e.message)); });
   }
-  function byGanti() { clearTimeout(byTimer); byTimer = setTimeout(function () { loadBayar($('by-dari').value, $('by-sampai').value); }, 500); }
+  function byGanti() { byUbah = {}; clearTimeout(byTimer); byTimer = setTimeout(function () { loadBayar($('by-dari').value, $('by-sampai').value); }, 500); }
   $('by-dari').onchange = byGanti; $('by-sampai').onchange = byGanti;
   function byHitung() {
     var total = 0, pcs = 0, kurang = 0, baris = [], no = 0;
@@ -1561,10 +1572,14 @@ if (typeof module !== 'undefined') module.exports = Core;
     $('by-list').innerHTML = BY.pesanan.map(function (p, i) {
       var warn = p.items.some(function (it) { return !it.harga; });
       return '<div class="by-row' + (warn ? ' warn' : '') + '"><label class="by-top"><input type="checkbox" class="adm-cb by-cb" data-i="' + i + '"' + (BY.pilih[i] ? ' checked' : '') + '>' +
-        '<span style="flex:1;min-width:0">' + p.items.map(function (it) {
-          return '<span class="it" style="display:flex;gap:8px"><span>' + esc(it.tipe) + ' <b>' + esc(it.varian) + '</b>' + (it.qty > 1 ? ' ×' + it.qty : '') + '</span>' +
-            '<span class="hg">' + (it.harga ? byK(it.harga * (it.qty || 1)) : '⚠') + '</span></span>';
-        }).join('') + '<span class="sub" style="display:block">' + byFmt(p.waktu) + ' · ' + esc(tokoPendek(p.toko)) + '</span></span></label>' +
+        '<span style="flex:1;min-width:0">' + p.items.map(function (it, k) {
+          var lama = byUbah[byKey(it)], q = it.qty || 1;
+          var hg = it.harga ? (lama != null && lama !== it.harga ? '<s class="by-old">' + byK(lama * q) + '</s> ' : '') + byK(it.harga * q) : '\u26a0';
+          return '<span class="it" style="display:flex;gap:8px"><span>' + esc(it.tipe) + ' <b>' + esc(it.varian) + '</b>' + (q > 1 ? ' \u00d7' + q : '') + '</span>' +
+            (it.harga && it.pilihan && it.pilihan.length ? '<button type="button" class="hg by-hg" data-i="' + i + '" data-k="' + k + '" aria-label="Ganti kelas ' + esc(it.tipe) + '">' + hg + '</button>' : '<span class="hg">' + hg + '</span>') + '</span>' +
+            (lama != null && lama !== it.harga ? '<span class="tag" style="display:inline-block;margin:2px 0">diubah: ' + byK(lama) + ' \u2192 ' + byK(it.harga) + '</span>' : '');
+        }).join('') + '<span class="sub" style="display:block">' + byFmt(p.waktu) + ' \u00b7 ' + esc(tokoPendek(p.toko)) +
+        p.items.map(function (it) { return it.kelas ? ' \u00b7 kelas ' + esc(it.kelas) : ''; }).join('') + '</span></span></label>' +
         p.items.map(function (it, k) {
           if (it.harga) return '';
           if (!it.butuhKelas) return '<span class="tag red">' + esc(it.alasan || 'Belum ada harga') + '</span>';
@@ -1573,6 +1588,9 @@ if (typeof module !== 'undefined') module.exports = Core;
             opsi.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
         }).join('') + '</div>';
     }).join('');
+    $('by-list').querySelectorAll('.by-hg').forEach(function (b) {
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); byPilihKelas(BY.pesanan[+b.dataset.i].items[+b.dataset.k]); };
+    });
     $('by-list').querySelectorAll('.by-cb').forEach(function (c) { c.onchange = function () { BY.pilih[c.dataset.i] = c.checked; byUpdate(); }; });
     $('by-list').querySelectorAll('.by-kls').forEach(function (sl) {
       sl.onchange = function () {
@@ -1591,6 +1609,39 @@ if (typeof module !== 'undefined') module.exports = Core;
       };
     });
     byUpdate();
+  }
+  /* ketuk harga -> pilih kelas -> konfirmasi -> simpan ke database */
+  function bySheet(html) { var sh = $('by-sheet'); sh.innerHTML = '<div class="by-card">' + html + '</div>'; sh.hidden = false; sh.onclick = function (e) { if (e.target === sh) sh.hidden = true; }; }
+  function byPilihKelas(it) {
+    var nama = it.bahan === 'spunbond' ? 'spunbond' : it.bahan === 'motor' ? 'motor' : 'reguler ' + it.varian;
+    bySheet('<div class="by-h">Kelas ' + esc(it.tipe) + ' (' + esc(it.varian) + ')</div><div class="sub">Harga TOV ' + esc(nama) + '</div>' +
+      it.pilihan.map(function (o) {
+        var on = o[0] === it.kelas;
+        return '<button type="button" class="by-opt' + (on ? ' on' : '') + '" data-k="' + esc(o[0]) + '"' + (o[1] ? '' : ' disabled') + '><span>' + esc(o[0]) + (on ? ' (sekarang)' : '') + '</span><span>' + (o[1] ? byK(o[1]) : 'tidak ada') + '</span></button>';
+      }).join('') + '<button type="button" class="btn btn-t" id="by-sh-x">Batal</button>');
+    $('by-sh-x').onclick = function () { $('by-sheet').hidden = true; };
+    $('by-sheet').querySelectorAll('.by-opt').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k, baru = it.pilihan.filter(function (o) { return o[0] === k; })[0][1];
+        if (k === it.kelas) { $('by-sheet').hidden = true; return; }
+        bySheet('<div class="by-h">Ganti kelas ' + esc(it.tipe) + '?</div><div style="font-size:14px;line-height:1.7">Sebelumnya: ' + esc(it.kelas) + ' \u00b7 ' + byK(it.harga) + '<br>Diganti ke: ' + esc(k) + ' \u00b7 ' + byK(baru) +
+          '<br><span class="sub">Semua pesanan ' + esc(it.tipe) + ' bulan ini ikut berubah.</span></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-o" id="by-sh-no">Batal</button><button type="button" class="btn btn-p" id="by-sh-ok">Ganti</button></div>');
+        $('by-sh-no').onclick = function () { $('by-sheet').hidden = true; };
+        $('by-sh-ok').onclick = function () {
+          this.disabled = true; this.textContent = 'Menyimpan\u2026';
+          var body = { action: 'setKelas', jenis: it.bahan === 'motor' ? 'motor' : 'mobil', tipe: it.tipe };
+          body[it.bahan === 'motor' ? 'kelas' : it.bahan] = k;
+          var pilih = BY.pilih;
+          api(body).then(function () {
+            BY.pesanan.forEach(function (p) { p.items.forEach(function (x) { if (x.tipe === it.tipe && x.bahan === it.bahan && x.harga) { var key2 = byKey(x); if (byUbah[key2] == null) byUbah[key2] = x.harga; } }); });
+            $('by-sheet').hidden = true;
+            toast('Kelas ' + it.tipe + ' diganti ke ' + k + '.');
+            return loadBayar(BY.dari, BY.sampai).then(function () { if (BY) { BY.pilih = pilih; renderBayar(); } });
+          }).catch(function (e) { toast('Gagal menyimpan: ' + e.message); $('by-sheet').hidden = true; });
+        };
+      };
+    });
   }
   $('by-all').onchange = function () { var on = this.checked; BY.pesanan.forEach(function (p, i) { BY.pilih[i] = on; }); renderBayar(); };
   $('btn-bayar').onclick = openBayar;
