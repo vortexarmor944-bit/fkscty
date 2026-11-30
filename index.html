@@ -80,6 +80,13 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .adm-row{background:#fff;border:1.5px solid #E1E8E4;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .adm-row.teb{border-color:#9cc2ea}.adm-row.ok{border-color:#8fd0ae;background:#F3FBF6}
 .tag.ok{background:#DDF3E6;color:#0F6B47}
+.by-row{background:#fff;border:1.5px solid #E1E8E4;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.by-row.warn{background:#FFF7E6;border-color:#F1C27D}
+.by-row .by-top{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;color:var(--ink)}
+.by-row .it{font-size:14px}.by-row .it b{font-weight:700}.by-row .it>span:first-child{font-weight:600}
+.by-row .hg{margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap}
+.by-row select{min-height:40px;font-size:13px;border-radius:9px;border:1.5px solid var(--bd);background:#fff;width:100%}
+.by-txt{margin:0;background:#fff;border:1.5px solid #E1E8E4;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;white-space:pre-wrap;font-family:inherit;max-height:260px;overflow:auto}
 .adm-bar{position:sticky;top:0;z-index:5;background:var(--bg,#F3F6F5);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .adm-cb{display:inline-block;padding:0;min-height:0;width:20px;height:20px;accent-color:var(--g);vertical-align:-4px;margin:0 4px 0 0}
 .adm-more{border:0;background:none;color:var(--mut);font-size:13px;font-weight:700;min-height:36px;padding:0;cursor:pointer;text-align:left}
@@ -184,12 +191,33 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
       <input id="in-camera" class="sr" type="file" accept="image/*" capture="environment">
     </div>
     <div id="db-msg" class="note" hidden></div>
+    <button type="button" class="btn btn-o" id="btn-bayar">Kalkulator bayar supplier</button>
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h3 style="margin:0;font-size:15px">Riwayat di HP ini</h3>
       <button class="btn btn-t" id="btn-reload-db" style="min-height:40px;font-size:13px">Muat ulang database</button>
     </div>
     <div class="hist" id="hist"></div>
     <div class="sub" style="text-align:center;margin-top:8px">ResiFlow by fkscty</div>
+  </main>
+</section>
+
+<!-- ========== KALKULATOR BAYAR ========== -->
+<section id="s-bayar" hidden>
+  <header class="top"><button class="icon-btn" id="btn-bayar-back" aria-label="Kembali">‹</button><div><div class="sub">Harga beli TOV · semua toko</div><h1>Kalkulator bayar</h1></div></header>
+  <main>
+    <div class="field"><label for="by-dari">Dari</label><input id="by-dari" type="datetime-local"></div>
+    <div class="sub" id="by-dari-info" style="margin-top:-8px"></div>
+    <div class="field"><label for="by-sampai">Sampai</label><input id="by-sampai" type="datetime-local"></div>
+    <div class="adm-hero"><span id="by-rentang"></span><span id="by-pcs"></span><b id="by-total">Rp 0</b></div>
+    <div id="by-msg" class="note" hidden></div>
+    <label class="adm-check" id="by-all-w" hidden><input type="checkbox" id="by-all" checked> <span id="by-all-l">Pilih semua</span></label>
+    <div id="by-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="sub">Teks untuk WA supplier</div>
+    <pre id="by-txt" class="by-txt"></pre>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button type="button" class="btn btn-o" id="by-copy">Salin</button>
+      <button type="button" class="btn btn-p" id="by-wa">Kirim ke WA</button>
+    </div>
   </main>
 </section>
 
@@ -578,7 +606,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'd14485806e';
+  var APP_VERSION = '0e2bc9122e';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1474,6 +1502,118 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
     });
   }
+
+  /* =====================================================================
+   * KALKULATOR BAYAR SUPPLIER (harga beli TOV semua toko, rentang tanggal+jam)
+   * ===================================================================== */
+  var BY = null, byTimer = null;
+  var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function byFmt(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + '.' + m[5] : ''; }
+  function byK(n) { return (n / 1000).toLocaleString('id-ID') + 'k'; }
+  function openBayar() {
+    show('s-bayar');
+    $('by-list').innerHTML = ''; $('by-txt').textContent = '';
+    loadBayar('', '');
+  }
+  function loadBayar(dari, sampai) {
+    note($('by-msg'), 'info', 'Memuat pesanan…');
+    return api({ action: 'rekapBayar', dari: dari, sampai: sampai }).then(function (j) {
+      BY = j; BY.pilih = {};
+      j.pesanan.forEach(function (p, i) { BY.pilih[i] = true; });
+      $('by-dari').value = j.dari; $('by-sampai').value = j.sampai;
+      $('by-dari-info').textContent = j.terakhir && j.terakhir === j.dari ? 'Melanjutkan dari rekap terakhir (' + byFmt(j.terakhir) + ')' : (j.terakhir ? 'Rekap terakhir dikirim sampai ' + byFmt(j.terakhir) : '');
+      note($('by-msg'));
+      renderBayar();
+    }).catch(function (e) { note($('by-msg'), 'err', esc(e.message)); });
+  }
+  function byGanti() { clearTimeout(byTimer); byTimer = setTimeout(function () { loadBayar($('by-dari').value, $('by-sampai').value); }, 500); }
+  $('by-dari').onchange = byGanti; $('by-sampai').onchange = byGanti;
+  function byHitung() {
+    var total = 0, pcs = 0, kurang = 0, baris = [], no = 0;
+    BY.pesanan.forEach(function (p, i) {
+      if (!BY.pilih[i]) return;
+      p.items.forEach(function (it) {
+        for (var q = 0; q < (it.qty || 1); q++) {
+          no++; pcs++;
+          if (it.harga) { total += it.harga; baris.push(no + '. ' + it.tipe + ' *' + it.varian + '* (' + byK(it.harga) + ')'); }
+          else { kurang++; baris.push(no + '. ' + it.tipe + ' *' + it.varian + '* (⚠ belum ada harga)'); }
+        }
+      });
+    });
+    var d = new Date();
+    var teks = '*Tanggal ' + d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear() + '*\n' + baris.join('\n') + '\n\n*Total: ' + byK(total) + '*';
+    return { total: total, pcs: pcs, kurang: kurang, teks: teks };
+  }
+  function byUpdate() {
+    var h = byHitung(), n = BY.pesanan.length, on = Object.keys(BY.pilih).filter(function (k) { return BY.pilih[k]; }).length;
+    $('by-rentang').textContent = byFmt(BY.dari) + '  –  ' + byFmt(BY.sampai);
+    $('by-pcs').textContent = on + ' pesanan · ' + h.pcs + ' pcs' + (h.kurang ? ' · ' + h.kurang + ' belum ada harga' : '');
+    $('by-total').textContent = 'Rp ' + h.total.toLocaleString('id-ID');
+    $('by-all').checked = n > 0 && on === n;
+    $('by-all-l').textContent = 'Pilih semua (' + n + ' pesanan)';
+    $('by-txt').textContent = n ? h.teks : '';
+    return h;
+  }
+  function renderBayar() {
+    var n = BY.pesanan.length;
+    $('by-all-w').hidden = !n;
+    if (!n) { $('by-list').innerHTML = '<div class="sub">Tidak ada pesanan di rentang ini.</div>'; byUpdate(); return; }
+    $('by-list').innerHTML = BY.pesanan.map(function (p, i) {
+      var warn = p.items.some(function (it) { return !it.harga; });
+      return '<div class="by-row' + (warn ? ' warn' : '') + '"><label class="by-top"><input type="checkbox" class="adm-cb by-cb" data-i="' + i + '"' + (BY.pilih[i] ? ' checked' : '') + '>' +
+        '<span style="flex:1;min-width:0">' + p.items.map(function (it) {
+          return '<span class="it" style="display:flex;gap:8px"><span>' + esc(it.tipe) + ' <b>' + esc(it.varian) + '</b>' + (it.qty > 1 ? ' ×' + it.qty : '') + '</span>' +
+            '<span class="hg">' + (it.harga ? byK(it.harga * (it.qty || 1)) : '⚠') + '</span></span>';
+        }).join('') + '<span class="sub" style="display:block">' + byFmt(p.waktu) + ' · ' + esc(tokoPendek(p.toko)) + '</span></span></label>' +
+        p.items.map(function (it, k) {
+          if (it.harga) return '';
+          if (!it.butuhKelas) return '<span class="tag red">' + esc(it.alasan || 'Belum ada harga') + '</span>';
+          var opsi = BY.opsi[it.butuhKelas] || [];
+          return '<select class="by-kls" data-i="' + i + '" data-k="' + k + '" aria-label="Kelas ' + esc(it.tipe) + '"><option value="">⚠ Pilih kelas ' + esc(it.butuhKelas) + ' ' + esc(it.tipe) + '…</option>' +
+            opsi.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+        }).join('') + '</div>';
+    }).join('');
+    $('by-list').querySelectorAll('.by-cb').forEach(function (c) { c.onchange = function () { BY.pilih[c.dataset.i] = c.checked; byUpdate(); }; });
+    $('by-list').querySelectorAll('.by-kls').forEach(function (sl) {
+      sl.onchange = function () {
+        if (!sl.value) return;
+        var it = BY.pesanan[+sl.dataset.i].items[+sl.dataset.k];
+        var label = (BY.opsi[it.butuhKelas].filter(function (o) { return o[0] === sl.value; })[0] || [])[1] || sl.value;
+        if (!window.confirm('Simpan kelas ' + it.tipe + '?\n\nSebelumnya: belum ada kelas ' + it.butuhKelas + '\nDiganti ke: ' + label + '\n\nTersimpan ke database dan harga beli pesanan ' + it.tipe + ' bulan ini ikut dihitung.')) { sl.value = ''; return; }
+        var body = { action: 'setKelas', jenis: it.butuhKelas === 'motor' ? 'motor' : 'mobil', tipe: it.tipe };
+        body[it.butuhKelas === 'motor' ? 'kelas' : it.butuhKelas] = sl.value;
+        sl.disabled = true; toast('Menyimpan kelas…');
+        var pilih = BY.pilih;
+        api(body).then(function () {
+          toast('Kelas ' + it.tipe + ' tersimpan.');
+          return loadBayar(BY.dari, BY.sampai).then(function () { if (BY) { BY.pilih = pilih; renderBayar(); } });
+        }).catch(function (e) { toast('Gagal menyimpan: ' + e.message); sl.disabled = false; });
+      };
+    });
+    byUpdate();
+  }
+  $('by-all').onchange = function () { var on = this.checked; BY.pesanan.forEach(function (p, i) { BY.pilih[i] = on; }); renderBayar(); };
+  $('btn-bayar').onclick = openBayar;
+  $('btn-bayar-back').onclick = goHome;
+  $('by-copy').onclick = function () {
+    if (!BY || !BY.pesanan.length) return;
+    var h = byUpdate();
+    (navigator.clipboard ? navigator.clipboard.writeText(h.teks) : Promise.reject()).then(function () { toast('Teks disalin.'); }, function () { toast('Gagal menyalin. Tekan lama teksnya untuk menyalin.'); });
+  };
+  $('by-wa').onclick = function () {
+    if (!BY || !BY.pesanan.length) { toast('Tidak ada pesanan.'); return; }
+    var h = byUpdate();
+    if (!h.pcs) { toast('Centang dulu pesanan yang mau dibayar.'); return; }
+    if (h.kurang) { note($('by-msg'), 'err', 'Masih ada ' + h.kurang + ' pcs tanpa harga (⚠). Pilih kelasnya dulu, atau hapus centangnya.'); return; }
+    note($('by-msg'));
+    var sampai = BY.sampai;
+    shareNow(h.teks, null).then(function () {
+      return api({ action: 'rekapSelesai', sampai: sampai }).then(function () { toast('Rekap dikirim. Rekap berikutnya mulai ' + byFmt(sampai) + '.'); });
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') toast('Dibatalkan. Belum terkirim.');
+      else toast('Gagal: ' + (e && e.message));
+    });
+  };
 
   /* ---------- mulai ---------- */
   if (!cfg) openSetup(false);
