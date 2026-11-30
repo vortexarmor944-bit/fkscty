@@ -77,12 +77,12 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .adm-grid td{padding:5px 4px;border-top:1px solid #EDF1EF;text-align:center}
 .adm-grid td:first-child{font-weight:700;text-align:left;padding-left:10px;white-space:nowrap}
 .adm-grid input{width:78px;min-height:40px;padding:6px;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
-.adm-row{background:#fff;border:1.5px solid #E1E8E4;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.adm-row{background:#fff;border:1.5px solid #E1E8E4;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .adm-row.teb{border-color:#9cc2ea}
 .adm-row .n{font-weight:700;font-size:14px;flex:1}
-.adm-sels{display:flex;gap:6px}
+.adm-sels{display:flex;gap:6px;flex:1 1 100%}.adm-sel{flex:1}.adm-sel select{width:100%}
 .adm-sel{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}
-.adm-sel select{min-height:40px;padding:4px 6px;font-size:14px;border-radius:9px;border:1.5px solid var(--bd);background:#fff}
+.adm-sel select{min-height:40px;padding:4px 4px 4px 8px;font-size:13px;border-radius:9px;border:1.5px solid var(--bd);background:#fff}
 .adm-check{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
 .adm-check input{width:20px;height:20px;accent-color:var(--g)}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#DDEBFA;color:#1D3A6E}
@@ -573,7 +573,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '947cbacc3a';
+  var APP_VERSION = '5313beeaf5';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1244,9 +1244,17 @@ if (typeof module !== 'undefined') module.exports = Core;
       if (admKelas.filter) return motor ? (!m.kelas || m.kelas_tebakan === 'ya') : (!m.kelas_reguler || !m.kelas_spunbond || m.kelas_tebakan === 'ya');
       return true;
     });
-    var sel = function (val, opsi, attr, label) {
-      return '<label class="adm-sel"><span>' + label + '</span><select ' + attr + '><option value="">–</option>' +
-        opsi.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>';
+    var gRef = grupHarga()[0] || 'TX, TO';
+    var rb = function (n) { return (Math.round(n / 100) / 10).toString().replace('.', ',') + 'rb'; };
+    var hargaKelas = function (bahan, k) {
+      var hs = A.harga.filter(function (h) { return h.toko === gRef && h.bahan === bahan && h.kelas === k; }).map(function (h) { return angka(h.harga_beli); }).filter(Boolean);
+      if (!hs.length) return k;
+      var lo = Math.min.apply(null, hs), hi = Math.max.apply(null, hs);
+      return k + '  ' + (lo === hi ? rb(lo) : rb(lo).replace('rb', '') + '\u2013' + rb(hi));
+    };
+    var sel = function (val, opsi, attr, label, bahan) {
+      return '<label class="adm-sel"><span>' + label + '</span><select ' + attr + '><option value="">\u2013</option>' +
+        opsi.map(function (o) { return '<option value="' + o + '"' + (o === val ? ' selected' : '') + '>' + esc(hargaKelas(bahan, o)) + '</option>'; }).join('') + '</select></label>';
     };
     var ada = list.some(function (m) { return Core.norm(m.tipe) === q; });
     var bisaPasti = function (m) { return motor ? !!m.kelas : !!(m.kelas_reguler || m.kelas_spunbond); };
@@ -1255,6 +1263,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     var nTeb = pasti.length;
     var html = '<input id="k-q" class="up" placeholder="Cari tipe ' + (motor ? 'motor' : 'mobil') + '…" value="' + esc(admKelas.q) + '" autocomplete="off">' +
       '<div class="chips" id="k-jenis">' + chipsHtml([['mobil', 'Mobil'], ['motor', 'Motor']], admKelas.jenis, 'data-j') + '</div>' +
+      '<div class="note info">Harga di pilihan kelas = harga beli ' + esc(gRef) + (motor ? '' : ' (Reguler: Polos \u2013 Strip 3)') + '. TOV 5rb lebih murah.</div>' +
       '<label class="adm-check"><input type="checkbox" id="k-filter"' + (admKelas.filter ? ' checked' : '') + '> Hanya yang tebakan / belum ada kelas</label>' +
       (q && !ada ? '<button type="button" class="btn btn-o" id="k-add">+ Tambah "' + esc(admKelas.q.toUpperCase()) + '" sebagai ' + (motor ? 'motor' : 'mobil') + '</button>' : '') +
       '<div class="sub">' + hasil.length + ' ' + (motor ? 'motor' : 'mobil') + (hasil.length > 80 ? ' · tampil 80 pertama, ketik untuk mencari' : '') + '</div>' +
@@ -1263,8 +1272,8 @@ if (typeof module !== 'undefined') module.exports = Core;
         var teb = m.kelas_tebakan === 'ya';
         return '<div class="adm-row' + (teb ? ' teb' : '') + '" data-i="' + i + '"><div class="n">' + esc(m.tipe) + (teb ? ' <span class="tag">tebakan</span>' : '') +
           (teb && bisaPasti(m) ? '<br><button type="button" class="adm-ok">\u2713 Benar</button>' : '') + '</div><div class="adm-sels">' +
-          (motor ? sel(m.kelas, A.kelas.motor, 'data-f="kelas"', 'Kelas')
-            : sel(m.kelas_reguler, A.kelas.reguler, 'data-f="reguler"', 'Reguler') + sel(m.kelas_spunbond, A.kelas.spunbond, 'data-f="spunbond"', 'Spunbond')) +
+          (motor ? sel(m.kelas, A.kelas.motor, 'data-f="kelas"', 'Kelas', 'motor')
+            : sel(m.kelas_reguler, A.kelas.reguler, 'data-f="reguler"', 'Reguler', 'reguler') + sel(m.kelas_spunbond, A.kelas.spunbond, 'data-f="spunbond"', 'Spunbond', 'spunbond')) +
           '</div></div>';
       }).join('');
     $('adm-content').innerHTML = html;
