@@ -254,6 +254,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
   <main>
     <div class="note warn"><b>Belum dikirim.</b> Periksa semua data dulu.</div>
     <div id="r-dobel" class="note err" hidden role="alert"></div>
+    <div id="r-model" class="note warn" hidden></div>
     <div class="card">
       <label class="field" style="flex-direction:row;align-items:center;gap:10px;min-height:44px;cursor:pointer"><input type="checkbox" id="r-spx" style="width:22px;height:22px;accent-color:var(--g)"><span class="lbl" style="margin:0">Resi SPX Instant / Sameday</span></label>
       <div id="r-spx-box" hidden style="display:flex;flex-direction:column;gap:14px">
@@ -619,7 +620,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '497d51247f';
+  var APP_VERSION = 'bb22c21c9c';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -725,8 +726,20 @@ if (typeof module !== 'undefined') module.exports = Core;
       .catch(function (e) {
         if (S.scanToken !== token) return;
         $('scanline').hidden = true; $('scan-actions').hidden = false;
-        note($('scan-msg'), 'err', 'Gagal membaca resi: ' + esc(e.message));
+        if (String(e.message).indexOf('KUOTA_HABIS') >= 0) note($('scan-msg'), 'warn', '<b>\u26a0 Kuota baca foto hari ini habis.</b> Silakan tekan <b>Isi manual</b> (foto tetap terlampir). Baca foto aktif lagi sekitar jam ' + jamResetKuota() + '.00 WIB.');
+        else if (String(e.message).indexOf('AI_SIBUK') >= 0) note($('scan-msg'), 'warn', '<b>\u26a0 Server AI Google sedang penuh.</b> Tekan <b>Coba lagi</b> sebentar lagi, atau <b>Isi manual</b> (foto tetap terlampir).');
+        else note($('scan-msg'), 'err', 'Gagal membaca resi: ' + esc(e.message));
       });
+  }
+  // Kuota harian Gemini reset tengah malam waktu Pacific (= 15.00 WIB, atau 14.00 WIB saat musim panas AS).
+  function jamResetKuota() {
+    try {
+      var off = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset' }).formatToParts(new Date())
+        .filter(function (x) { return x.type === 'timeZoneName'; })[0].value;
+      var h = parseInt(off.replace('GMT', ''), 10);
+      if (!isNaN(h)) return (7 - h + 24) % 24;
+    } catch (err) { /* browser lama */ }
+    return 15;
   }
   $('btn-scan-retry').onclick = function () { runScan(S.lastScan.photos, S.lastScan.append); };
   $('btn-scan-skip').onclick = function () { applyOcr({}, S.lastScan && S.lastScan.append); };
@@ -854,8 +867,10 @@ if (typeof module !== 'undefined') module.exports = Core;
       S.pesanan = ''; S.wajibPesanan = false;
       S.spx = false; S.spxLayanan = ''; S.pickup = ''; S.ocrResi = ''; S.ocrEks = ''; S.ocrYakin = true;
       S.dobelKey = null; S.dobel = null; S.dobelOk = false;
+      S.modelCadangan = '';
       $('r-cat').value = ''; $('r-pickup').value = '';
     }
+    if (o._cadangan) S.modelCadangan = o._namaModel || 'model cadangan';
     var resi = String(o.nomor_resi || '').replace(/\s/g, '').toUpperCase();
     if (resi && !S.resi) {
       S.resi = resi;
@@ -961,6 +976,8 @@ if (typeof module !== 'undefined') module.exports = Core;
     $('r-eksp').innerHTML = '<option value="">— pilih —</option>' + db.ekspedisi.map(function (e) { return '<option>' + esc(e.nama) + '</option>'; }).join('');
     $('r-eksp').value = S.ekspedisi || '';
     var shop = shopBy(S.kodeToko);
+    $('r-model').hidden = !S.modelCadangan;
+    $('r-model').innerHTML = S.modelCadangan ? '<b>\u26a0 Dibaca pakai model cadangan</b> (' + esc(S.modelCadangan) + ') karena model utama sedang tidak bisa dipakai. Cek data lebih teliti.' : '';
     $('r-pengirim').textContent = S.pengirim ? 'Pengirim di resi: ' + S.pengirim + (shop ? '' : ' (tidak dikenali, pilih manual)') : '';
     var imgs = $('r-prev-imgs');
     imgs.className = 'imgs' + (S.photos.length === 1 ? ' one' : '');
