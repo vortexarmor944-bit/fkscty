@@ -620,7 +620,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'bb22c21c9c';
+  var APP_VERSION = 'cf441bd23b';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -693,9 +693,17 @@ if (typeof module !== 'undefined') module.exports = Core;
     return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1]); }; r.readAsDataURL(blob); });
   }
   function loadPhotos(files) {
+    var t0 = Date.now();
     return Promise.all(Array.prototype.slice.call(files, 0, 4).map(compress)).then(function (blobs) {
-      return blobs.map(function (b) { return { blob: b, url: URL.createObjectURL(b) }; });
+      var ph = blobs.map(function (b) { return { blob: b, url: URL.createObjectURL(b) }; });
+      ph.kompresMs = Date.now() - t0;
+      return ph;
     });
+  }
+  // Catat lama tiap tahap scan ke tab "Log Kecepatan" (tidak mengganggu operator kalau gagal).
+  function catatWaktu(info) {
+    info.action = 'catatWaktu'; info.operator = cfg && cfg.operator || '';
+    try { api(info).catch(function () { /* abaikan */ }); } catch (err) { /* abaikan */ }
   }
   function onPick(e) {
     var files = e.target.files; var list = files ? Array.prototype.slice.call(files) : []; e.target.value = '';
@@ -720,10 +728,22 @@ if (typeof module !== 'undefined') module.exports = Core;
     note($('scan-msg'), 'info', 'Membaca resi' + (photos.length > 1 ? ' (' + photos.length + ' foto)' : '') + '… biasanya beberapa detik.');
     var token = S.scanToken = Date.now();
     S.lastScan = { photos: photos, append: append };
+    var ukur = { foto: photos.length, kompres: photos.kompresMs || 0, kb: 0 };
+    photos.kompresMs = 0;
     Promise.all(photos.map(function (p) { return toBase64(p.blob); }))
-      .then(function (arr) { return api({ action: 'ocr', images: arr.map(function (d) { return { data: d, mime: 'image/jpeg' }; }) }); })
-      .then(function (j) { if (S.scanToken !== token) return; applyOcr(j.data || {}, append); })
+      .then(function (arr) {
+        ukur.kb = arr.reduce(function (n, d) { return n + d.length * 0.75 / 1024; }, 0);
+        ukur.t0 = Date.now();
+        return api({ action: 'ocr', images: arr.map(function (d) { return { data: d, mime: 'image/jpeg' }; }) });
+      })
+      .then(function (j) {
+        var d = j.data || {}, w = d._waktu || {};
+        catatWaktu({ foto: ukur.foto, kb: ukur.kb, kompres: ukur.kompres, total: Date.now() - ukur.t0, server: w.server, gemini: w.gemini, jeda: w.jeda, model: d._model || '', ket: d._cadangan ? 'model cadangan' : '' });
+        if (S.scanToken !== token) return;
+        applyOcr(d, append);
+      })
       .catch(function (e) {
+        if (ukur.t0) catatWaktu({ foto: ukur.foto, kb: ukur.kb, kompres: ukur.kompres, total: Date.now() - ukur.t0, ket: 'gagal: ' + String(e.message).slice(0, 80) });
         if (S.scanToken !== token) return;
         $('scanline').hidden = true; $('scan-actions').hidden = false;
         if (String(e.message).indexOf('KUOTA_HABIS') >= 0) note($('scan-msg'), 'warn', '<b>\u26a0 Kuota baca foto hari ini habis.</b> Silakan tekan <b>Isi manual</b> (foto tetap terlampir). Baca foto aktif lagi sekitar jam ' + jamResetKuota() + '.00 WIB.');
