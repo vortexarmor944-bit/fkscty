@@ -620,7 +620,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'cf441bd23b';
+  var APP_VERSION = 'eae6a95f16';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1312,7 +1312,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     });
     $('h-save').onclick = function () {
       this.disabled = true;
-      admApi({ action: 'adminSaveHarga', harga: A.harga }).then(function (j) { toast('Harga tersimpan (' + j.saved + ' baris).'); return loadAdmin(); })
+      admApi({ action: 'adminSaveHarga', harga: A.harga, bulan: A.bulan }).then(function (j) { toast('Harga tersimpan (' + j.saved + ' baris).'); return loadAdmin(); })
         .catch(function (e) { toast('Gagal menyimpan: ' + e.message); }).then(function () { var b = $('h-save'); if (b) b.disabled = false; });
     };
   }
@@ -1409,9 +1409,9 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
       var g = items.filter(function (x) { return x.ubah; }).length, pd = items.filter(function (x) { return x.motor !== x.motorAwal; }).length;
       if (!window.confirm('Simpan ' + items.length + ' kendaraan?\n\n' + g + ' kelas diganti, ' + (items.length - g) + ' dibenarkan apa adanya.' +
-        (pd ? '\n' + pd + ' dipindah Mobil/Motor (kolom Jenis pesanan bulan ini ikut diubah).' : ''))) return;
+        (pd ? '\n' + pd + ' dipindah Mobil/Motor (kolom Jenis pesanan bulan ' + A.bulan + ' dan bulan ini ikut diubah).' : ''))) return;
       var btn = this; btn.disabled = true; btn.textContent = 'Menyimpan…';
-      admApi({ action: 'adminSimpanKelas', items: items }).then(function () {
+      admApi({ action: 'adminSimpanKelas', items: items, bulan: A.bulan }).then(function () {
         keys.forEach(function (k) { delete admEdit[k]; delete admCek[k]; });
         toast(items.length + ' kendaraan tersimpan.');
         return loadAdmin();
@@ -1452,7 +1452,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     kPasang(function (k) { return peta[k]; }, renderKelas);
   }
   function simpanKelas(m, motor, baru, lalu) {
-    var body = { action: 'adminSetKelas', jenis: motor ? 'motor' : 'mobil', tipe: m.tipe, kelas: m.kelas, reguler: m.kelas_reguler, spunbond: m.kelas_spunbond };
+    var body = { action: 'adminSetKelas', jenis: motor ? 'motor' : 'mobil', tipe: m.tipe, kelas: m.kelas, reguler: m.kelas_reguler, spunbond: m.kelas_spunbond, bulan: A.bulan };
     admApi(body).then(function () {
       m.kelas_tebakan = '';
       if (baru) { (motor ? A.motor : A.mobil).push(m); if (!lalu) admKelas.q = m.tipe; }
@@ -1677,8 +1677,8 @@ if (typeof module !== 'undefined') module.exports = Core;
         if (!sl.value) return;
         var it = BY.pesanan[+sl.dataset.i].items[+sl.dataset.k];
         var label = (BY.opsi[it.butuhKelas].filter(function (o) { return o[0] === sl.value; })[0] || [])[1] || sl.value;
-        if (!window.confirm('Simpan kelas ' + it.tipe + '?\n\nSebelumnya: belum ada kelas ' + it.butuhKelas + '\nDiganti ke: ' + label + '\n\nTersimpan ke database dan harga beli pesanan ' + it.tipe + ' bulan ini ikut dihitung.')) { sl.value = ''; return; }
-        var body = { action: 'setKelas', jenis: it.butuhKelas === 'motor' ? 'motor' : 'mobil', tipe: it.tipe };
+        if (!window.confirm('Simpan kelas ' + it.tipe + '?\n\nSebelumnya: belum ada kelas ' + it.butuhKelas + '\nDiganti ke: ' + label + '\n\nTersimpan ke database dan harga beli pesanan ' + it.tipe + ' di rentang ini (dan bulan ini) ikut dihitung.')) { sl.value = ''; return; }
+        var body = { action: 'setKelas', jenis: it.butuhKelas === 'motor' ? 'motor' : 'mobil', tipe: it.tipe, dari: BY.dari, sampai: BY.sampai };
         body[it.butuhKelas === 'motor' ? 'kelas' : it.butuhKelas] = sl.value;
         sl.disabled = true; toast('Menyimpan kelas…');
         var pilih = BY.pilih;
@@ -1710,7 +1710,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         $('by-sh-no').onclick = function () { $('by-sheet').hidden = true; };
         $('by-sh-ok').onclick = function () {
           this.disabled = true; this.textContent = 'Menyimpan\u2026';
-          var body = { action: 'setKelas', jenis: it.bahan === 'motor' ? 'motor' : 'mobil', tipe: it.tipe };
+          var body = { action: 'setKelas', jenis: it.bahan === 'motor' ? 'motor' : 'mobil', tipe: it.tipe, dari: BY.dari, sampai: BY.sampai };
           body[it.bahan === 'motor' ? 'kelas' : it.bahan] = k;
           var pilih = BY.pilih;
           api(body).then(function () {
