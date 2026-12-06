@@ -192,6 +192,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
   </header>
   <main>
     <button type="button" id="upd-banner" class="note info" hidden style="width:100%;text-align:left;min-height:44px;cursor:pointer;border:0"><span><b>Ada versi baru ResiFlow.</b> Ketuk di sini untuk memperbarui.</span></button>
+    <button type="button" id="antre-banner" class="note warn" hidden style="width:100%;text-align:left;min-height:44px;cursor:pointer;border:0"></button>
     <div class="drop">
       <h2>Upload Foto Resi</h2>
       <p>Pastikan resi terlihat utuh, terang, dan tidak blur.</p>
@@ -352,7 +353,9 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
       <h1 style="margin:0;font-size:24px">Dibagikan ke WhatsApp</h1>
       <p style="margin:0;color:var(--mut);max-width:320px">Caption juga sudah disalin. Kalau di WhatsApp caption tidak ikut, tekan lama kolom ketik lalu <b>Tempel</b>.</p>
     </div>
+    <div id="done-batal" class="note warn" hidden></div>
     <button class="btn btn-o" id="btn-reshare">Bagikan ulang</button>
+    <button class="btn btn-o" id="btn-undo" hidden style="color:#B3261E;border-color:#F0B8B3">Batalkan catatan</button>
     <button class="btn btn-p" id="btn-next">Scan Resi Berikutnya</button>
   </main>
 </section>
@@ -620,7 +623,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'eae6a95f16';
+  var APP_VERSION = 'bcf80fad0c';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -653,6 +656,7 @@ if (typeof module !== 'undefined') module.exports = Core;
 
   /* ---------- beranda ---------- */
   function goHome() {
+    tampilAntrean(); kirimAntre();
     $('hello').textContent = 'Halo' + (cfg && cfg.operator ? ', ' + cfg.operator : '');
     var h = histBersih();
     var hari = [{ d: tgl(0), label: 'Hari ini' }, { d: tgl(-1), label: 'Kemarin' }];
@@ -1196,24 +1200,80 @@ if (typeof module !== 'undefined') module.exports = Core;
       return new File([p.blob], 'resi-' + (S.resi || 'foto') + (S.photos.length > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' });
     }) : null;
     lastShare = { caption: caption, files: files };
-    shareNow(caption, files).then(afterSent).catch(function (e) {
-      if (e && e.name === 'AbortError') toast('Dibatalkan. Belum terkirim.');
-      else toast('Gagal membuka WhatsApp: ' + (e && e.message));
+    // Catat dulu (masuk antrean, dikirim ke laporan di belakang), baru buka WhatsApp.
+    var uid = catatKiriman();
+    shareNow(caption, files).then(function () { selesaiKirim(uid, false); }).catch(function (e) {
+      selesaiKirim(uid, true, e && e.name === 'AbortError' ? '' : (e && e.message));
     });
   };
-  function afterSent() {
+  function selesaiKirim(uid, batal, err) {
+    lastUid = uid;
+    $('done-batal').hidden = !batal;
+    $('btn-undo').hidden = !batal; $('btn-undo').disabled = false; $('btn-undo').textContent = 'Batalkan catatan';
+    $('done-batal').innerHTML = batal ? '<b>WhatsApp tertutup tanpa konfirmasi' + (err ? ' (' + esc(err) + ')' : '') + '.</b> Resi ini <b>sudah dicatat</b> di laporan. Kalau sudah terkirim ke grup, biarkan saja. Kalau belum, tekan <b>Bagikan ulang</b>, atau <b>Batalkan catatan</b> kalau memang tidak jadi dikirim.' : '';
+    show('s-done');
+  }
+  $('btn-undo').onclick = function () {
+    var uid = lastUid, btn = this;
+    if (!uid || !window.confirm('Batalkan catatan resi ini?\n\nBaris di laporan akan dihapus. Lakukan hanya kalau resi BELUM terkirim ke grup WhatsApp.')) return;
+    btn.disabled = true; btn.textContent = 'Membatalkan\u2026';
+    var q = antrean();
+    var dlmAntre = q.some(function (x) { return x.row.uid === uid; });
+    var hapusHist = function () { LS.set('resiwa.hist', histBersih().filter(function (x) { return x.uid !== uid; })); };
+    if (dlmAntre && !kirimAntre.jalan) {
+      simpanAntrean(q.filter(function (x) { return x.row.uid !== uid; })); hapusHist();
+      toast('Catatan dibatalkan.'); goHome(); return;
+    }
+    (kirimAntre.jalan ? kirimAntre.jalan : Promise.resolve()).then(function () {
+      simpanAntrean(antrean().filter(function (x) { return x.row.uid !== uid; }));
+      return api({ action: 'hapusLog', uid: uid });
+    }).then(function () { hapusHist(); toast('Catatan dibatalkan.'); goHome(); })
+      .catch(function (e) { btn.disabled = false; btn.textContent = 'Batalkan catatan'; toast('Gagal membatalkan: ' + e.message + '. Coba lagi.'); });
+  };
+  // Antrean catatan: disimpan di HP dulu, dikirim ke laporan, dan dikirim ulang otomatis kalau sinyal putus.
+  var lastUid = null;
+  function antrean() { return LS.get('resiwa.antre') || []; }
+  function simpanAntrean(q) { LS.set('resiwa.antre', q); tampilAntrean(); }
+  function kirimAntre() {
+    if (kirimAntre.jalan) return kirimAntre.jalan;
+    var q = antrean();
+    if (!q.length || !cfg) { tampilAntrean(); return Promise.resolve(); }
+    var item = q[0];
+    kirimAntre.jalan = api({ action: 'log', row: item.row }).then(function () {
+      simpanAntrean(antrean().filter(function (x) { return x.row.uid !== item.row.uid; }));
+      kirimAntre.jalan = null; kirimAntre.err = '';
+      return kirimAntre();
+    }, function (e) {
+      kirimAntre.jalan = null; kirimAntre.err = e && e.message || 'gagal';
+      var q2 = antrean(); if (q2[0] && q2[0].row.uid === item.row.uid) { q2[0].coba = (q2[0].coba || 0) + 1; simpanAntrean(q2); }
+      clearTimeout(kirimAntre.t); kirimAntre.t = setTimeout(kirimAntre, 20000);
+    });
+    return kirimAntre.jalan;
+  }
+  function tampilAntrean() {
+    var el = $('antre-banner'); if (!el) return;
+    var n = antrean().length;
+    el.hidden = !n;
+    if (n) el.innerHTML = '<span><b>\u26a0 ' + n + ' resi belum tercatat di laporan.</b> Sedang dikirim ulang otomatis' + (kirimAntre.err ? ' (terakhir: ' + esc(kirimAntre.err) + ')' : '') + '. Ketuk untuk kirim sekarang.</span>';
+  }
+  window.addEventListener('online', function () { kirimAntre(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kirimAntre(); });
+  function catatKiriman() {
     var isM = S.mode === 'manual';
     var mobil = S.items.map(function (it) { return String(it.mobil).toUpperCase(); }).join(' | ');
     var warna = S.items.map(function (it) { return String(it.warna).toUpperCase(); }).join(' | ');
     var qty = S.items.reduce(function (a, it) { return a + it.qty; }, 0);
     var items = S.items.map(function (it) { return { jenis: it.jenis || 'mobil', mobil: String(it.mobil).toUpperCase(), warna: String(it.warna).toUpperCase(), qty: it.qty, variasi: it.variasi || '', judul: it.judul || '', kelasR: it.kelasR || '', kelasS: it.kelasS || '', kelasM: it.kelasM || '' }; });
-    var row = { mode: isM ? S.layanan : 'resi foto', ekspedisi: isM ? S.layanan : S.ekspedisi, resi: isM ? '' : S.resi, pesanan: S.pesanan || '', kodeToko: S.kodeToko, mobil: mobil, warna: warna, qty: qty, items: items, catatan: S.catatan || '', operator: cfg.operator || '' };
-    api({ action: 'log', row: row }).catch(function () {});
+    var uid = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var row = { uid: uid, mode: isM ? S.layanan : 'resi foto', ekspedisi: isM ? S.layanan : S.ekspedisi, resi: isM ? '' : S.resi, pesanan: S.pesanan || '', kodeToko: S.kodeToko, mobil: mobil, warna: warna, qty: qty, items: items, catatan: S.catatan || '', operator: cfg.operator || '' };
+    var q = antrean(); q.push({ row: row, t: Date.now() }); simpanAntrean(q);
+    kirimAntre();
     var h = histBersih();
-    h.unshift({ d: tgl(0), pcs: qty, t: row.ekspedisi + ' · ' + (row.resi || row.pesanan), s: (S.items.length > 1 ? S.items.length + ' produk · ' : mobil + ' · ' + warna + ' · ') + row.kodeToko, w: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+    h.unshift({ uid: uid, d: tgl(0), pcs: qty, t: row.ekspedisi + ' · ' + (row.resi || row.pesanan), s: (S.items.length > 1 ? S.items.length + ' produk · ' : mobil + ' · ' + warna + ' · ') + row.kodeToko, w: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
     LS.set('resiwa.hist', h);
-    show('s-done');
+    return uid;
   }
+  $('antre-banner').onclick = function () { clearTimeout(kirimAntre.t); toast('Mengirim ulang catatan\u2026'); kirimAntre().then(function () { if (!antrean().length) toast('Semua resi sudah tercatat.'); }); };
   $('btn-reshare').onclick = function () { if (lastShare) shareNow(lastShare.caption, lastShare.files).catch(function () {}); };
   $('btn-next').onclick = goHome;
 
