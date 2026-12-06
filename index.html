@@ -58,6 +58,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .hist .t{font-size:14px;font-weight:600}
 .hist .s{font-size:12px;color:var(--mut)}
 .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--g2);color:var(--g);white-space:nowrap}
+.pill.st-wait{background:#EEF0EF;color:#5A6560}.pill.st-warn{background:var(--warn);color:var(--warnInk)}
 .scanbox{position:relative;border-radius:16px;overflow:hidden;background:#1D2B27;min-height:200px;display:flex;align-items:center;justify-content:center}
 .scanbox img{max-width:100%;max-height:360px;display:block}
 .scanline{position:absolute;left:16px;right:16px;height:3px;background:#3DDC97;box-shadow:0 0 14px 3px rgba(61,220,151,.6);animation:scan 1.6s ease-in-out infinite alternate}
@@ -129,7 +130,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .stepper output{min-width:36px;text-align:center;font-weight:700}
 .done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:40px 0}
 .big{width:96px;height:96px;border-radius:48px;background:var(--g);display:flex;align-items:center;justify-content:center}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13201C;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13201C;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .req{color:var(--red)}
 [hidden]{display:none!important}
 .item{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;border-left:0}
@@ -353,6 +354,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
       <h1 style="margin:0;font-size:24px">Dibagikan ke WhatsApp</h1>
       <p style="margin:0;color:var(--mut);max-width:320px">Caption juga sudah disalin. Kalau di WhatsApp caption tidak ikut, tekan lama kolom ketik lalu <b>Tempel</b>.</p>
     </div>
+    <div id="done-status" class="note info" hidden role="status"></div>
     <div id="done-batal" class="note warn" hidden></div>
     <button class="btn btn-o" id="btn-reshare">Bagikan ulang</button>
     <button class="btn btn-o" id="btn-undo" hidden style="color:#B3261E;border-color:#F0B8B3">Batalkan catatan</button>
@@ -623,7 +625,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'bcf80fad0c';
+  var APP_VERSION = '50d4103afb';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -657,6 +659,10 @@ if (typeof module !== 'undefined') module.exports = Core;
   /* ---------- beranda ---------- */
   function goHome() {
     tampilAntrean(); kirimAntre();
+    goHomeRiwayat();
+    show('s-home');
+  }
+  function goHomeRiwayat() {
     $('hello').textContent = 'Halo' + (cfg && cfg.operator ? ', ' + cfg.operator : '');
     var h = histBersih();
     var hari = [{ d: tgl(0), label: 'Hari ini' }, { d: tgl(-1), label: 'Kemarin' }];
@@ -666,11 +672,10 @@ if (typeof module !== 'undefined') module.exports = Core;
       var pcs = list.reduce(function (a, x) { return a + (Number(x.pcs) || 0); }, 0);
       return '<div class="hist-h"><b>' + g.label + '</b><span>' + list.length + ' pesanan · ' + pcs + ' pcs</span></div>' +
         (list.length ? list.map(function (x) {
-          return '<div class="it"><div><div class="t">' + esc(x.t) + '</div><div class="s">' + esc(x.s) + '</div></div><span class="pill">' + esc(x.w) + '</span></div>';
+          return '<div class="it"><div><div class="t">' + esc(x.t) + '</div><div class="s">' + esc(x.s) + '</div></div>' + pillStatus(x) + '</div>';
         }).join('') : '<div class="sub">Belum ada pengiriman hari ini.</div>');
     }).join('');
     $('hist').innerHTML = html;
-    show('s-home');
   }
   $('btn-reload-db').onclick = function () {
     note($('db-msg'), 'info', 'Memuat database…');
@@ -1201,7 +1206,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     }) : null;
     lastShare = { caption: caption, files: files };
     // Catat dulu (masuk antrean, dikirim ke laporan di belakang), baru buka WhatsApp.
-    var uid = catatKiriman();
+    var uid = catatKiriman(); lastUid = uid;
     shareNow(caption, files).then(function () { selesaiKirim(uid, false); }).catch(function (e) {
       selesaiKirim(uid, true, e && e.name === 'AbortError' ? '' : (e && e.message));
     });
@@ -1210,6 +1215,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     lastUid = uid;
     $('done-batal').hidden = !batal;
     $('btn-undo').hidden = !batal; $('btn-undo').disabled = false; $('btn-undo').textContent = 'Batalkan catatan';
+    tampilStatusSelesai();
     $('done-batal').innerHTML = batal ? '<b>WhatsApp tertutup tanpa konfirmasi' + (err ? ' (' + esc(err) + ')' : '') + '.</b> Resi ini <b>sudah dicatat</b> di laporan. Kalau sudah terkirim ke grup, biarkan saja. Kalau belum, tekan <b>Bagikan ulang</b>, atau <b>Batalkan catatan</b> kalau memang tidak jadi dikirim.' : '';
     show('s-done');
   }
@@ -1242,13 +1248,50 @@ if (typeof module !== 'undefined') module.exports = Core;
     kirimAntre.jalan = api({ action: 'log', row: item.row }).then(function () {
       simpanAntrean(antrean().filter(function (x) { return x.row.uid !== item.row.uid; }));
       kirimAntre.jalan = null; kirimAntre.err = '';
+      tandaiTersimpan(item.row);
       return kirimAntre();
     }, function (e) {
       kirimAntre.jalan = null; kirimAntre.err = e && e.message || 'gagal';
       var q2 = antrean(); if (q2[0] && q2[0].row.uid === item.row.uid) { q2[0].coba = (q2[0].coba || 0) + 1; simpanAntrean(q2); }
       clearTimeout(kirimAntre.t); kirimAntre.t = setTimeout(kirimAntre, 20000);
+      segarkanStatus();
     });
     return kirimAntre.jalan;
+  }
+  // Status tersimpan per kiriman: tampil di halaman selesai, riwayat, dan notifikasi singkat.
+  function statusKirim(uid) {
+    var h = histBersih().filter(function (x) { return x.uid === uid; })[0];
+    if (h && h.ok) return { s: 'ok', jam: h.jamOk };
+    var q = antrean().filter(function (x) { return x.row.uid === uid; })[0];
+    if (q && q.coba) return { s: 'gagal' };
+    return { s: q ? 'proses' : 'ok' };
+  }
+  function pillStatus(x) {
+    if (!x.uid) return '<span class="pill">' + esc(x.w) + '</span>';
+    var st = statusKirim(x.uid);
+    if (st.s === 'ok') return '<span class="pill">\u2713 ' + esc(st.jam || x.w) + '</span>';
+    if (st.s === 'gagal') return '<span class="pill st-warn">\u26a0 belum</span>';
+    return '<span class="pill st-wait">\u23f3 menyimpan</span>';
+  }
+  function tampilStatusSelesai() {
+    var el = $('done-status'); if (!el || !lastUid) return;
+    var st = statusKirim(lastUid);
+    el.hidden = false;
+    if (st.s === 'ok') { el.className = 'note ok'; el.innerHTML = '\u2705 <b>Tersimpan di laporan</b>' + (st.jam ? ' \u00b7 ' + esc(st.jam) : ''); }
+    else if (st.s === 'gagal') { el.className = 'note warn'; el.innerHTML = '\u26a0\ufe0f <b>Belum tersimpan.</b> Dikirim ulang otomatis. <button type="button" class="btn btn-o" id="btn-kirim-lagi" style="margin-top:8px;min-height:40px">Kirim ulang sekarang</button>'; $('btn-kirim-lagi').onclick = function () { this.disabled = true; this.textContent = 'Mengirim\u2026'; kirimSekarang(); }; }
+    else { el.className = 'note info'; el.innerHTML = '\u23f3 Menyimpan ke laporan\u2026'; }
+  }
+  function tandaiTersimpan(row) {
+    var jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+    var h = histBersih();
+    h.forEach(function (x) { if (x.uid === row.uid) { x.ok = true; x.jamOk = jam; } });
+    LS.set('resiwa.hist', h);
+    toast('\u2705 ' + (row.resi || row.pesanan || 'Resi') + ' tersimpan di laporan');
+    segarkanStatus();
+  }
+  function segarkanStatus() {
+    if (!$('s-done').hidden) tampilStatusSelesai();
+    if (!$('s-home').hidden) goHomeRiwayat();
   }
   function tampilAntrean() {
     var el = $('antre-banner'); if (!el) return;
@@ -1273,7 +1316,14 @@ if (typeof module !== 'undefined') module.exports = Core;
     LS.set('resiwa.hist', h);
     return uid;
   }
-  $('antre-banner').onclick = function () { clearTimeout(kirimAntre.t); toast('Mengirim ulang catatan\u2026'); kirimAntre().then(function () { if (!antrean().length) toast('Semua resi sudah tercatat.'); }); };
+  // Kirim ulang sekarang: kalau ada percobaan yang sedang jalan dan gagal, langsung coba lagi (tanpa menunggu 20 detik).
+  function kirimSekarang() {
+    clearTimeout(kirimAntre.t);
+    return kirimAntre().then(function () {
+      if (antrean().length && !kirimAntre.jalan) { clearTimeout(kirimAntre.t); return kirimAntre(); }
+    });
+  }
+  $('antre-banner').onclick = function () { toast('Mengirim ulang catatan\u2026'); kirimSekarang().then(function () { if (!antrean().length) toast('Semua resi sudah tercatat.'); }); };
   $('btn-reshare').onclick = function () { if (lastShare) shareNow(lastShare.caption, lastShare.files).catch(function () {}); };
   $('btn-next').onclick = goHome;
 
