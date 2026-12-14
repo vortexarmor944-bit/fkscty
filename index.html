@@ -369,13 +369,13 @@ body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
     <div id="t-form" hidden style="display:flex;flex-direction:column;gap:14px">
       <div id="t-model" class="note warn" hidden></div>
       <div id="t-dobel" class="note" hidden></div>
+      <div id="t-lihat"></div>
       <div class="card">
         <div class="field"><span class="lbl">Toko</span><div class="chips" id="t-toko"></div><div class="sub" id="t-pengirim"></div></div>
         <div class="field"><label for="t-resi">Kode resi</label><input id="t-resi" class="up" autocomplete="off"></div>
         <div class="field"><label for="t-eks">Jasa kirim</label><select id="t-eks"></select></div>
         <div class="field"><label for="t-pesanan">Nomor pesanan</label><input id="t-pesanan" class="up" autocomplete="off"></div>
         <div class="field"><label for="t-penerima">Nama penerima</label><input id="t-penerima" autocomplete="off"></div>
-        <div id="t-lihat"></div>
       </div>
       <div id="t-items" style="display:flex;flex-direction:column;gap:14px"></div>
       <button type="button" class="btn btn-t" id="t-add-item">+ Tambah produk</button>
@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '533bf133bc';
+  var APP_VERSION = '7886b49257';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -2028,10 +2028,48 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
     });
   }
-  function b64Blob(b64, mime) {
+  function b64Bytes(b64) {
     var bin = atob(b64), u = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return new Blob([u], { type: mime });
+    return u;
+  }
+  function b64Blob(b64, mime) { return new Blob([b64Bytes(b64)], { type: mime }); }
+  // Gambar halaman PDF untuk ditampilkan (pdf.js, dimuat saat dibutuhkan)
+  var pdfJsP = null;
+  function pdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsP) return pdfJsP;
+    var src = [['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'],
+      ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js']];
+    pdfJsP = src.reduce(function (p, u) {
+      return p.catch(function () {
+        return new Promise(function (res, rej) {
+          var sc = document.createElement('script'); sc.src = u[0];
+          sc.onload = function () { if (!window.pdfjsLib) return rej(new Error('x')); window.pdfjsLib.GlobalWorkerOptions.workerSrc = u[1]; res(window.pdfjsLib); };
+          sc.onerror = function () { rej(new Error('x')); };
+          document.head.appendChild(sc);
+        });
+      });
+    }, Promise.reject(new Error('x'))).catch(function () { pdfJsP = null; throw new Error('Gambar PDF gagal dimuat.'); });
+    return pdfJsP;
+  }
+  function gambarHal(h) {
+    if (!h || !h.pdf) return null;
+    if (!h.imgP) {
+      h.imgP = pdfJs().then(function (J) { return J.getDocument({ data: b64Bytes(h.pdf) }).promise; })
+        .then(function (doc) { return doc.getPage(1); })
+        .then(function (pg) {
+          var v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(3, 1100 / v0.width) });
+          var c = document.createElement('canvas'), ctx = c.getContext('2d');
+          c.width = Math.round(v.width); c.height = Math.round(v.height);
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          return pg.render({ canvasContext: ctx, viewport: v }).promise.then(function () {
+            return new Promise(function (res) { c.toBlob(function (b) { res(URL.createObjectURL(b)); }, 'image/jpeg', 0.85); });
+          });
+        });
+      h.imgP.catch(function () { h.imgP = null; });
+    }
+    return h.imgP;
   }
 
   /* ---------- mulai dari PDF / foto ---------- */
@@ -2087,6 +2125,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     var token = T.token = Date.now();
     ocrHal(T.i).then(function (o) { if (T.token === token) isiForm(o, ''); }, function (e) { if (T.token === token) isiForm({}, e.message); });
     if (T.i + 1 < n) ocrHal(T.i + 1); // baca resi berikutnya di belakang
+    gambarHal(h); if (T.i + 1 < n) gambarHal(T.hal[T.i + 1]);
   }
   function jenisCover(teks) {
     var t = String(teks || '').toLowerCase();
@@ -2136,8 +2175,16 @@ if (typeof module !== 'undefined') module.exports = Core;
     $('t-pengirim').textContent = f.pengirim ? 'Pengirim di resi: ' + f.pengirim + (f.toko ? '' : ' (pilih toko manual)') : '';
     var lihat = $('t-lihat');
     if (h.pdf) {
-      lihat.innerHTML = '<button type="button" class="btn btn-t" style="width:100%">Lihat resi (PDF)</button>';
-      lihat.firstChild.onclick = function () { window.open(URL.createObjectURL(b64Blob(h.pdf, 'application/pdf')), '_blank'); };
+      lihat.innerHTML = '<div class="sub" style="text-align:center;padding:12px">Memuat gambar resi…</div>';
+      gambarHal(h).then(function (url) {
+        if (!T || T.hal[T.i] !== h) return;
+        lihat.innerHTML = '<div class="imgs one"><img src="' + url + '" alt="Gambar resi" style="object-position:top"></div>';
+        lihat.querySelector('img').onclick = function () { openZoom(url); };
+      }, function () {
+        if (!T || T.hal[T.i] !== h) return;
+        lihat.innerHTML = '<button type="button" class="btn btn-t" style="width:100%">Lihat resi (PDF)</button>';
+        lihat.firstChild.onclick = function () { window.open(URL.createObjectURL(b64Blob(h.pdf, 'application/pdf')), '_blank'); };
+      });
     } else {
       lihat.innerHTML = '<div class="imgs' + (h.foto.length === 1 ? ' one' : '') + '">' + h.foto.map(function (p, i) { return '<img src="' + p.url + '" alt="Foto resi ' + (i + 1) + '">'; }).join('') + '</div>';
       lihat.querySelectorAll('img').forEach(function (im) { im.onclick = function () { openZoom(im.src); }; });
