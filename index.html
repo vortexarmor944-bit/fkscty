@@ -141,6 +141,16 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 .imgs img{width:100%;border-radius:8px;max-height:220px;object-fit:cover}
 .imgs.one{grid-template-columns:1fr}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body.tgr{--g:#185FA5;--g2:#E6F1FB}
+body.tgr .drop{border-color:#85B7EB}
+body.tgr #btn-manual,body.tgr #btn-bayar,body:not(.tgr) .only-tgr{display:none!important}
+.sup{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sup button{min-height:44px;border-radius:12px;background:#fff;font-size:14px;border:1.5px solid #0E6B52;color:#0E6B52}
+.sup button[data-s=tangerang]{border-color:#185FA5;color:#185FA5}
+body:not(.tgr) .sup button[data-s=bandung]{background:#0E6B52;color:#fff}
+body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
+.t-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #D6E4F3;font-size:13px}
+.t-row span:last-child{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -194,16 +204,21 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
   <main>
     <button type="button" id="upd-banner" class="note info" hidden style="width:100%;text-align:left;min-height:44px;cursor:pointer;border:0"><span><b>Ada versi baru ResiFlow.</b> Ketuk di sini untuk memperbarui.</span></button>
     <button type="button" id="antre-banner" class="note warn" hidden style="width:100%;text-align:left;min-height:44px;cursor:pointer;border:0"></button>
+    <div class="sup" id="sup" role="group" aria-label="Pilih supplier"><button type="button" data-s="bandung">Supplier Bandung</button><button type="button" data-s="tangerang">Supplier Tangerang</button></div>
     <div class="drop">
       <h2>Upload Foto Resi</h2>
       <p>Pastikan resi terlihat utuh, terang, dan tidak blur.</p>
+      <p class="only-tgr"><b>Supplier Tangerang</b> · toko Maxguard &amp; Gllazio</p>
       <label class="btn btn-p" for="in-gallery">Pilih dari Galeri</label>
       <input id="in-gallery" class="sr" type="file" accept="image/*" multiple>
+      <label class="btn btn-o only-tgr" for="in-pdf">Pilih PDF resi</label>
+      <input id="in-pdf" class="sr" type="file" accept="application/pdf,.pdf">
       <button class="btn btn-b" id="btn-manual">Input Manual (Instant / Sameday)</button>
       <label class="btn btn-t" for="in-camera" style="font-size:13px;text-decoration:underline">atau ambil foto dengan kamera</label>
       <input id="in-camera" class="sr" type="file" accept="image/*" capture="environment">
     </div>
     <div id="db-msg" class="note" hidden></div>
+    <div class="card only-tgr" id="tgr-card" style="border:1.5px solid #85B7EB;gap:8px"></div>
     <button type="button" class="btn btn-o" id="btn-bayar">Kalkulator bayar supplier</button>
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h3 style="margin:0;font-size:15px">Riwayat semua HP</h3>
@@ -347,6 +362,30 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 </div>
 
 <!-- ========== SELESAI ========== -->
+<section id="s-tgr" hidden>
+  <header class="top"><button class="icon-btn" id="btn-tgr-back" aria-label="Kembali">‹</button><div><div class="sub" id="t-hal">Supplier Tangerang</div><h1>Cek resi</h1></div></header>
+  <main>
+    <div id="t-msg" class="note" hidden></div>
+    <div id="t-form" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div id="t-model" class="note warn" hidden></div>
+      <div id="t-dobel" class="note" hidden></div>
+      <div class="card">
+        <div class="field"><span class="lbl">Toko</span><div class="chips" id="t-toko"></div><div class="sub" id="t-pengirim"></div></div>
+        <div class="field"><label for="t-resi">Kode resi</label><input id="t-resi" class="up" autocomplete="off"></div>
+        <div class="field"><label for="t-eks">Jasa kirim</label><select id="t-eks"></select></div>
+        <div class="field"><label for="t-pesanan">Nomor pesanan</label><input id="t-pesanan" class="up" autocomplete="off"></div>
+        <div class="field"><label for="t-penerima">Nama penerima</label><input id="t-penerima" autocomplete="off"></div>
+        <div id="t-lihat"></div>
+      </div>
+      <div id="t-items" style="display:flex;flex-direction:column;gap:14px"></div>
+      <button type="button" class="btn btn-t" id="t-add-item">+ Tambah produk</button>
+      <div id="t-err" class="note err" hidden></div>
+      <button type="button" class="btn btn-p" id="btn-tgr-simpan">Konfirmasi &amp; kirim ke sheet</button>
+      <button type="button" class="btn btn-t" id="btn-tgr-lewati">Lewati resi ini</button>
+    </div>
+  </main>
+</section>
+
 <section id="s-done" hidden>
   <main style="min-height:100vh">
     <div class="done">
@@ -366,6 +405,7 @@ button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:4
 <datalist id="dl-motor"></datalist>
 <datalist id="dl-warna"></datalist>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="by-sheet" id="tgr-sheet" hidden></div>
 </div>
 
 <script>
@@ -625,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'c4c3d92b03';
+  var APP_VERSION = 'efc37b9dee';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -658,7 +698,7 @@ if (typeof module !== 'undefined') module.exports = Core;
 
   /* ---------- beranda ---------- */
   function goHome() {
-    tampilAntrean(); kirimAntre();
+    tampilAntrean(); kirimAntre(); tgrMode();
     goHomeRiwayat();
     show('s-home');
     muatRiwayat();
@@ -668,7 +708,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     renderRiwayat();
   }
   /* ---------- riwayat semua HP (dari laporan), hari ini + kemarin, pilih toko ---------- */
-  var RW_TOKO = [['TXS', 'TX Shopee'], ['TXT', 'TX TikTok'], ['TO', 'TO'], ['TOV', 'TOV']];
+  var RW_TOKO = [['TXS', 'TX Shopee'], ['TXT', 'TX TikTok'], ['TO', 'TO'], ['TOV', 'TOV'], ['MAXGUARD', 'Maxguard'], ['GLLAZIO', 'Gllazio']];
   var RW = LS.get('resiwa.rw', null), rwToko = LS.get('resiwa.rwtoko', null) || {}, rwBuka = {}, rwMuat = false, rwErr = '';
   function rwSemua() { return RW_TOKO.every(function (t) { return rwToko[t[0]]; }) || RW_TOKO.every(function (t) { return !rwToko[t[0]]; }); }
   function rwGrup(toko) { var k = String(toko).split(' - ')[0].trim().toUpperCase(); return k === 'TX' ? (/tiktok/i.test(toko) ? 'TXT' : 'TXS') : k; }
@@ -770,6 +810,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     var files = e.target.files; var list = files ? Array.prototype.slice.call(files) : []; e.target.value = '';
     if (!list.length) return;
     if (!db) { toast('Database belum dimuat. Tekan "Muat ulang database".'); return; }
+    if (SUP === 'tangerang') { tgrFoto(list); return; }
     S = { mode: 'resi', photos: [], items: [] };
     loadPhotos(list).then(function (ph) { S.photos = ph; runScan(ph, false); }).catch(function (err) { toast(err.message); });
   }
@@ -1905,6 +1946,339 @@ if (typeof module !== 'undefined') module.exports = Core;
       else toast('Gagal: ' + (e && e.message));
     });
   };
+
+
+  /* =====================================================================
+   * SUPPLIER TANGERANG (toko Maxguard & Gllazio): resi → spreadsheet supplier,
+   * PDF gabungan dibuat manual (tombol di beranda), link-nya masuk kolom O.
+   * ===================================================================== */
+  var SUP = LS.get('resiwa.sup', 'bandung');
+  var TOKO_TGR = ['Maxguard', 'Gllazio'];
+  var COVER = ['Plastik 40', 'Plastik 80', 'Polyester', '3 Lapis', '4 Lapis'];
+  var T = null, TA = LS.get('resiwa.tgrAntre', null), taMuat = false;
+  function tgrMode() {
+    document.body.classList.toggle('tgr', SUP === 'tangerang');
+    if (SUP === 'tangerang') { renderTgrAntre(); muatTgrAntre(); }
+  }
+  $('sup').querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () { SUP = b.dataset.s; LS.set('resiwa.sup', SUP); tgrMode(); };
+  });
+
+  // pdf-lib dimuat hanya saat dibutuhkan (cdnjs, cadangan jsdelivr)
+  var pdfLibP = null;
+  function pdfLib() {
+    if (window.PDFLib) return Promise.resolve(window.PDFLib);
+    if (pdfLibP) return pdfLibP;
+    var src = ['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+    pdfLibP = src.reduce(function (p, url) {
+      return p.catch(function () {
+        return new Promise(function (res, rej) {
+          var sc = document.createElement('script'); sc.src = url;
+          sc.onload = function () { window.PDFLib ? res(window.PDFLib) : rej(new Error('x')); };
+          sc.onerror = function () { rej(new Error('x')); };
+          document.head.appendChild(sc);
+        });
+      });
+    }, Promise.reject(new Error('x'))).catch(function () { pdfLibP = null; throw new Error('Pengolah PDF gagal dimuat. Cek internet lalu coba lagi.'); });
+    return pdfLibP;
+  }
+  // Satu file PDF berisi banyak resi → satu PDF per halaman (base64)
+  function pecahPdf(file) {
+    return Promise.all([pdfLib(), file.arrayBuffer()]).then(function (a) {
+      var L = a[0];
+      return L.PDFDocument.load(a[1], { ignoreEncryption: true }).then(function (src) {
+        var jobs = src.getPageIndices().map(function (i) {
+          return L.PDFDocument.create().then(function (d) {
+            return d.copyPages(src, [i]).then(function (pg) { d.addPage(pg[0]); return d.saveAsBase64(); });
+          });
+        });
+        return Promise.all(jobs);
+      });
+    });
+  }
+  // Foto resi → PDF (satu foto satu halaman, lebar A6)
+  function fotoKePdf(blobs) {
+    return pdfLib().then(function (L) {
+      return L.PDFDocument.create().then(function (d) {
+        return blobs.reduce(function (p, b) {
+          return p.then(function () { return b.arrayBuffer(); }).then(function (buf) { return d.embedJpg(buf); }).then(function (img) {
+            var w = 297, h = img.height * w / img.width;
+            d.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
+          });
+        }, Promise.resolve()).then(function () { return d.saveAsBase64(); });
+      });
+    });
+  }
+  function gabungPdf(list) {
+    return pdfLib().then(function (L) {
+      return L.PDFDocument.create().then(function (out) {
+        return list.reduce(function (p, x) {
+          return p.then(function () { return L.PDFDocument.load(x.data, { ignoreEncryption: true }); })
+            .then(function (src) { return out.copyPages(src, src.getPageIndices()); })
+            .then(function (pg) { pg.forEach(function (g) { out.addPage(g); }); });
+        }, Promise.resolve()).then(function () { return out.saveAsBase64(); });
+      });
+    });
+  }
+  function b64Blob(b64, mime) {
+    var bin = atob(b64), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: mime });
+  }
+
+  /* ---------- mulai dari PDF / foto ---------- */
+  $('in-pdf').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!db) { toast('Database belum dimuat. Tekan "Muat ulang database".'); return; }
+    T = { hal: [], i: 0, n: 0 };
+    show('s-tgr'); $('t-form').hidden = true; $('t-hal').textContent = f.name;
+    note($('t-msg'), 'info', 'Membuka PDF…');
+    pecahPdf(f).then(function (pages) {
+      if (!pages.length) throw new Error('PDF kosong.');
+      T.hal = pages.map(function (b64) { return { pdf: b64 }; });
+      tampilHal();
+    }).catch(function (err) { note($('t-msg'), 'err', 'PDF tidak bisa dibuka: ' + esc(err.message)); });
+  };
+  function tgrFoto(list) {
+    loadPhotos(list).then(function (ph) {
+      T = { hal: [{ foto: ph }], i: 0, n: 0 };
+      tampilHal();
+    }).catch(function (err) { toast(err.message); });
+  }
+  function ocrHal(k) {
+    var h = T && T.hal[k];
+    if (!h) return null;
+    if (!h.ocrP) {
+      var imgs = h.pdf ? Promise.resolve([{ data: h.pdf, mime: 'application/pdf' }])
+        : Promise.all(h.foto.map(function (p) { return toBase64(p.blob); })).then(function (a) { return a.map(function (d) { return { data: d, mime: 'image/jpeg' }; }); });
+      h.ocrP = imgs.then(function (images) { return api({ action: 'ocr', images: images }); }).then(function (j) { return j.data || {}; });
+      h.ocrP.catch(function () { h.ocrP = null; });
+    }
+    return h.ocrP;
+  }
+  function tampilHal() {
+    var h = T.hal[T.i], n = T.hal.length;
+    show('s-tgr');
+    $('t-hal').textContent = n > 1 ? 'Resi ' + (T.i + 1) + ' dari ' + n : 'Supplier Tangerang';
+    $('t-form').hidden = true; note($('t-err'));
+    note($('t-msg'), 'info', 'Membaca resi' + (n > 1 ? ' ' + (T.i + 1) + ' dari ' + n : '') + '… biasanya beberapa detik.');
+    var token = T.token = Date.now();
+    ocrHal(T.i).then(function (o) { if (T.token === token) isiForm(o, ''); }, function (e) { if (T.token === token) isiForm({}, e.message); });
+    if (T.i + 1 < n) ocrHal(T.i + 1); // baca resi berikutnya di belakang
+  }
+  function jenisCover(teks) {
+    var t = String(teks || '').toLowerCase();
+    if (/4\s*lapis/.test(t)) return '4 Lapis';
+    if (/3\s*lapis/.test(t)) return '3 Lapis';
+    if (/poly ?ester|poliester/.test(t)) return 'Polyester';
+    if (/80\s*mi[ck]ron/.test(t)) return 'Plastik 80';
+    if (/40\s*mi[ck]ron/.test(t)) return 'Plastik 40';
+    return '';
+  }
+  function judulTipe(tipe) {
+    var kecil = { ALL: 1, NEW: 1, GEN: 1, CAB: 1, MAX: 1, PRO: 1, BIG: 1 };
+    return String(tipe || '').trim().split(/\s+/).map(function (w) {
+      var u = w.toUpperCase();
+      if (/\d/.test(u) || (u.length <= 3 && !kecil[u])) return u;
+      return u.charAt(0) + u.slice(1).toLowerCase();
+    }).join(' ');
+  }
+  function namaBarang(it) { return ((it.cover || '').indexOf('Plastik') === 0 ? 'Plastik' : it.cover) + ' ' + judulTipe(it.tipe); }
+  function isiForm(o, err) {
+    var h = T.hal[T.i];
+    note($('t-msg'), err ? 'warn' : 'info', err ? '<b>⚠ Resi tidak terbaca</b> (' + esc(err.indexOf('KUOTA_HABIS') >= 0 ? 'kuota baca foto habis' : err) + '). Isi manual, atau <button type="button" class="btn btn-o" id="t-retry" style="margin-top:8px;min-height:40px;width:100%">Coba baca lagi</button>' : '');
+    if (err) $('t-retry').onclick = tampilHal;
+    if (!err) note($('t-msg'));
+    var c = Core.detectCourier(String(o.nomor_resi || '').replace(/\s/g, '').toUpperCase(), o.ekspedisi_tertulis, db.ekspedisi);
+    var shop = o.nama_pengirim ? Core.detectShop(o.nama_pengirim, db.toko) : null;
+    var tahun = (/\b(19[5-9]\d|20[0-4]\d)\b/.exec(o.catatan || '') || [])[1] || '';
+    if (h.f && h.f.kosong && !err) h.f = null; // baca ulang berhasil: isi dari hasil baru
+    h.f = h.f || {
+      kosong: !!err,
+      resi: String(o.nomor_resi || '').replace(/\s/g, '').toUpperCase(), eks: c.nama || '', pesanan: String(o.no_pesanan || '').replace(/\s/g, '').toUpperCase(),
+      penerima: String(o.nama_penerima || '').trim(), toko: shop && TOKO_TGR.indexOf(shop.kode) >= 0 ? shop.kode : '', pengirim: o.nama_pengirim || '',
+      model: o._cadangan ? (o._namaModel || 'model cadangan') : '', uid: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+      items: (Array.isArray(o.produk) && o.produk.length ? o.produk : [{}]).map(function (p) {
+        var jn = Core.detectJenis(p.judul_produk, p.jenis);
+        var tipe = (p.judul_produk || p.tipe_mobil_saran || p.variasi) ? Core.detectCar(p.judul_produk, jn === 'motor' ? (db.motor || []) : db.mobil, p.tipe_mobil_saran, p.variasi).tipe : '';
+        return { tipe: String(tipe || '').toUpperCase(), jenis: jn, cover: jenisCover((p.judul_produk || '') + ' ' + (p.variasi || '')), tahun: tahun, qty: Math.max(1, parseInt(p.qty, 10) || 1), judul: p.judul_produk || '', variasi: p.variasi || '' };
+      }),
+      dobel: null, dobelOk: false
+    };
+    var f = h.f;
+    $('t-resi').value = f.resi; $('t-pesanan').value = f.pesanan; $('t-penerima').value = f.penerima;
+    $('t-eks').innerHTML = '<option value="">— pilih —</option>' + db.ekspedisi.map(function (e) { return '<option>' + esc(e.nama) + '</option>'; }).join('');
+    $('t-eks').value = f.eks;
+    $('t-model').hidden = !f.model;
+    $('t-model').innerHTML = f.model ? '<b>⚠ Dibaca pakai model cadangan</b> (' + esc(f.model) + '). Cek data lebih teliti.' : '';
+    $('t-pengirim').textContent = f.pengirim ? 'Pengirim di resi: ' + f.pengirim + (f.toko ? '' : ' (pilih toko manual)') : '';
+    var lihat = $('t-lihat');
+    if (h.pdf) {
+      lihat.innerHTML = '<button type="button" class="btn btn-t" style="width:100%">Lihat resi (PDF)</button>';
+      lihat.firstChild.onclick = function () { window.open(URL.createObjectURL(b64Blob(h.pdf, 'application/pdf')), '_blank'); };
+    } else {
+      lihat.innerHTML = '<div class="imgs' + (h.foto.length === 1 ? ' one' : '') + '">' + h.foto.map(function (p, i) { return '<img src="' + p.url + '" alt="Foto resi ' + (i + 1) + '">'; }).join('') + '</div>';
+      lihat.querySelectorAll('img').forEach(function (im) { im.onclick = function () { openZoom(im.src); }; });
+    }
+    renderTgrToko(); renderTgrItems(); renderTgrDobel(); cekTgrDobel();
+    $('t-form').hidden = false;
+  }
+  function renderTgrToko() {
+    var f = T.hal[T.i].f;
+    $('t-toko').innerHTML = TOKO_TGR.map(function (k) { return '<button type="button" data-k="' + k + '" class="' + (f.toko === k ? 'on' : '') + '">' + k + '</button>'; }).join('');
+    $('t-toko').querySelectorAll('button').forEach(function (b) { b.onclick = function () { f.toko = b.dataset.k; renderTgrToko(); }; });
+  }
+  function renderTgrItems() {
+    var f = T.hal[T.i].f, box = $('t-items');
+    box.innerHTML = f.items.map(function (it, i) {
+      return '<div class="item" data-i="' + i + '"><div class="item-h"><b>Produk ' + (i + 1) + '</b>' + (f.items.length > 1 ? '<button type="button" class="item-x">Hapus</button>' : '') + '</div>' +
+        (it.judul || it.variasi ? '<div class="sub">' + esc(it.judul) + (it.variasi ? ' · ' + esc(it.variasi) : '') + '</div>' : '') +
+        '<div class="field"><label>Tipe ' + (it.jenis === 'motor' ? 'motor' : 'mobil') + '</label><input class="up t-tipe" list="' + (it.jenis === 'motor' ? 'dl-motor' : 'dl-mobil') + '" value="' + esc(it.tipe) + '" autocomplete="off"></div>' +
+        '<div class="field"><span class="lbl">Jenis cover</span><div class="chips wrap t-cover">' + COVER.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (it.cover === c ? 'on' : '') + '">' + (c.indexOf('Plastik') === 0 ? c + ' mikron' : c) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="row"><div class="field"><label>Tahun (dari catatan)</label><input class="t-tahun" inputmode="numeric" value="' + esc(it.tahun) + '" autocomplete="off"></div>' +
+        '<div class="field"><label>Qty</label><input class="t-qty" inputmode="numeric" value="' + it.qty + '"></div></div>' +
+        '<div class="note info t-prev"></div></div>';
+    }).join('');
+    box.querySelectorAll('.item').forEach(function (el) {
+      var it = f.items[+el.dataset.i];
+      var prev = function () {
+        el.querySelector('.t-prev').innerHTML = 'Di sheet: <b>' + esc(it.cover && it.tipe ? namaBarang(it) : '—') + '</b>' + (it.tahun ? ' · ' + esc(it.tahun) : '') + ' · bahan: <b>' + (it.cover === 'Plastik 40' ? '40 Mikron' : 'kosong') + '</b>';
+      };
+      prev();
+      el.querySelector('.t-tipe').oninput = function () { it.tipe = this.value.toUpperCase(); prev(); };
+      el.querySelector('.t-tahun').oninput = function () { it.tahun = this.value.replace(/[^0-9]/g, '').slice(0, 4); prev(); };
+      el.querySelector('.t-qty').oninput = function () { it.qty = Math.max(1, parseInt(this.value, 10) || 1); };
+      el.querySelectorAll('.t-cover button').forEach(function (b) {
+        b.onclick = function () { it.cover = b.dataset.c; el.querySelectorAll('.t-cover button').forEach(function (x) { x.classList.toggle('on', x === b); }); prev(); };
+      });
+      var x = el.querySelector('.item-x');
+      if (x) x.onclick = function () { f.items.splice(+el.dataset.i, 1); renderTgrItems(); };
+    });
+  }
+  $('t-add-item').onclick = function () { var f = T.hal[T.i].f; f.items.push({ tipe: '', jenis: 'mobil', cover: '', tahun: '', qty: 1, judul: '', variasi: '' }); renderTgrItems(); };
+  $('t-resi').oninput = function () { T.hal[T.i].f.resi = this.value.replace(/\s/g, '').toUpperCase(); clearTimeout(cekTgrDobel.t); cekTgrDobel.t = setTimeout(cekTgrDobel, 900); };
+  $('t-pesanan').oninput = function () { T.hal[T.i].f.pesanan = this.value.replace(/\s/g, '').toUpperCase(); };
+  $('t-penerima').oninput = function () { T.hal[T.i].f.penerima = this.value; };
+  $('t-eks').onchange = function () { T.hal[T.i].f.eks = this.value; };
+  function cekTgrDobel() {
+    var f = T.hal[T.i].f, key = f.resi;
+    if (!key || f.dobelKey === key) return;
+    f.dobelKey = key; f.dobel = null; f.dobelOk = false; renderTgrDobel();
+    api({ action: 'cekResi', resi: key, pesanan: '' }).then(function (j) {
+      if (f.dobelKey !== key) return;
+      f.dobel = (j.dobel || []).length ? j.dobel[0] : null;
+      if (T.hal[T.i].f === f) renderTgrDobel();
+    }).catch(function () {});
+  }
+  function renderTgrDobel() {
+    var f = T.hal[T.i].f, box = $('t-dobel'), d = f.dobel;
+    if (!d) { box.hidden = true; return; }
+    note(box, f.dobelOk ? 'warn' : 'err', '<b>Resi ini sudah pernah dicatat.</b> ' + esc(d.tanggal) + ' jam ' + esc(d.jam) + (d.operator ? ' oleh ' + esc(d.operator) : '') + ' · ' + esc(d.toko) + '.' +
+      (f.dobelOk ? ' Anda memilih tetap simpan.' : '<button type="button" class="btn btn-o" style="margin-top:8px;min-height:40px;width:100%">Tetap simpan</button>'));
+    var b = box.querySelector('button');
+    if (b) b.onclick = function () { f.dobelOk = true; renderTgrDobel(); note($('t-err')); };
+  }
+  function lanjutHal() {
+    T.i++;
+    if (T.i < T.hal.length) tampilHal();
+    else { if (T.n) toast('✅ ' + T.n + ' resi tersimpan di sheet Tangerang'); T = null; goHome(); }
+  }
+  $('btn-tgr-lewati').onclick = function () {
+    if (T.hal.length === 1 && !window.confirm('Batalkan resi ini? Tidak ada yang disimpan.')) return;
+    lanjutHal();
+  };
+  $('btn-tgr-back').onclick = function () {
+    if (T && T.hal.length - T.i > 1 && !window.confirm('Keluar? ' + (T.hal.length - T.i) + ' resi yang belum dikonfirmasi tidak disimpan.')) return;
+    T = null; goHome();
+  };
+  $('btn-tgr-simpan').onclick = function () {
+    var h = T.hal[T.i], f = h.f, btn = this, miss = [];
+    if (!f.toko) miss.push('toko');
+    if (!f.resi) miss.push('kode resi');
+    if (!f.eks) miss.push('jasa kirim');
+    f.items.forEach(function (it, i) {
+      var no = f.items.length > 1 ? ' produk ' + (i + 1) : '';
+      if (!it.tipe) miss.push('tipe' + no);
+      if (!it.cover) miss.push('jenis cover' + no);
+    });
+    if (miss.length) { note($('t-err'), 'err', 'Lengkapi dulu: ' + esc(miss.join(', ')) + '.'); return; }
+    if (f.dobel && !f.dobelOk) { note($('t-err'), 'err', 'Resi ini sudah pernah dicatat. Tekan <b>Tetap simpan</b> di atas kalau memang mau disimpan lagi.'); return; }
+    note($('t-err'));
+    btn.disabled = true; btn.textContent = 'Menyimpan…';
+    (h.pdf ? Promise.resolve(h.pdf) : fotoKePdf(h.foto.map(function (p) { return p.blob; }))).then(function (pdf) {
+      return api({ action: 'tgrSimpan', uid: f.uid, resi: f.resi, pesanan: f.pesanan, ekspedisi: f.eks, kodeToko: f.toko, penerima: f.penerima.trim(), operator: cfg.operator || '', pdf: pdf,
+        items: f.items.map(function (it) {
+          return { nama: namaBarang(it), tahun: it.tahun, bahan: it.cover === 'Plastik 40' ? '40 Mikron' : '', qty: it.qty, mobil: it.tipe, jenis: it.jenis,
+            warna: it.cover.indexOf('Plastik') === 0 ? it.cover + ' Mikron' : it.cover };
+        }) });
+    }).then(function () {
+      btn.disabled = false; btn.textContent = 'Konfirmasi & kirim ke sheet';
+      T.n++; toast('✅ ' + f.resi + ' tersimpan di sheet');
+      lanjutHal();
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = 'Coba simpan lagi';
+      note($('t-err'), 'err', '<b>Belum tersimpan:</b> ' + esc(e.message) + '. Cek internet lalu tekan <b>Coba simpan lagi</b>.');
+    });
+  };
+
+  /* ---------- kartu PDF kiriman (beranda) ---------- */
+  function muatTgrAntre() {
+    if (!cfg || taMuat) return;
+    taMuat = true;
+    api({ action: 'tgrAntre' }).then(function (j) { TA = { at: Date.now(), list: j.antre || [] }; LS.set('resiwa.tgrAntre', TA); TA.err = ''; })
+      .catch(function (e) { if (TA) TA.err = e.message; else TA = { list: [], err: e.message }; })
+      .then(function () { taMuat = false; renderTgrAntre(); });
+  }
+  function renderTgrAntre() {
+    var list = TA ? TA.list : [], html = '<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0C447C">PDF kiriman berikutnya</b><span style="color:#185FA5;font-weight:700">' + list.length + ' resi</span></div>';
+    if (taMuat && !TA) html += '<div class="sub">Memuat…</div>';
+    if (TA && TA.err) html += '<div class="sub">⚠ Gagal memuat (' + esc(TA.err) + ')</div>';
+    if (!list.length) html += '<div class="sub">Belum ada resi baru sejak PDF terakhir.</div>';
+    html += list.map(function (x) {
+      return '<div class="t-row"><span>' + esc(x.waktu.slice(11, 16).replace(':', '.')) + ' · ' + esc(x.resi) + '</span><span>' + esc(x.waktu.slice(8, 10) + '/' + x.waktu.slice(5, 7)) + '</span></div>';
+    }).join('');
+    if (list.length) html += '<button type="button" class="btn btn-p" id="btn-tgr-pdf">Buat PDF &amp; taruh link</button>';
+    $('tgr-card').innerHTML = html;
+    if (list.length) $('btn-tgr-pdf').onclick = bukaJamPdf;
+  }
+  function bukaJamPdf() {
+    var jam = new Date().getHours() < 14 ? '12.00' : '16.00', sh = $('tgr-sheet');
+    var gambar = function () {
+      sh.innerHTML = '<div class="by-card"><div class="by-h">PDF per jam berapa?</div><div class="sub">Jadi nama file, mis. "Per jam ' + esc(jam) + '.pdf"</div>' +
+        '<div class="chips">' + ['09.00', '12.00', '16.00'].map(function (j) { return '<button type="button" data-j="' + j + '" class="' + (j === jam ? 'on' : '') + '">' + j + '</button>'; }).join('') + '</div>' +
+        '<div class="field"><label for="tgr-jam">Atau jam lain</label><input id="tgr-jam" type="time" value="' + jam.replace('.', ':') + '"></div>' +
+        '<div id="tgr-pdf-msg" class="note" hidden></div>' +
+        '<button type="button" class="btn btn-p" id="tgr-pdf-go">Buat PDF</button><button type="button" class="btn btn-t" id="tgr-pdf-x">Batal</button></div>';
+      sh.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { jam = b.dataset.j; gambar(); }; });
+      $('tgr-jam').onchange = function () { if (this.value) { jam = this.value.replace(':', '.'); gambar(); } };
+      $('tgr-pdf-x').onclick = function () { sh.hidden = true; };
+      $('tgr-pdf-go').onclick = buatPdf;
+    };
+    var buatPdf = function () {
+      var btn = $('tgr-pdf-go'), msg = $('tgr-pdf-msg'), batch;
+      btn.disabled = true; $('tgr-pdf-x').disabled = true;
+      note(msg, 'info', 'Mengambil resi…');
+      api({ action: 'tgrBatch' }).then(function (j) {
+        batch = j.antre || [];
+        if (!batch.length) throw new Error('Tidak ada resi baru.');
+        note(msg, 'info', 'Menggabungkan ' + batch.length + ' resi…');
+        return gabungPdf(batch);
+      }).then(function (data) {
+        note(msg, 'info', 'Menyimpan PDF…');
+        return api({ action: 'tgrPdf', jam: jam, data: data, ids: batch.map(function (x) { return x.id; }) });
+      }).then(function (j) {
+        sh.hidden = true;
+        toast('✅ ' + j.nama + ' (' + j.n + ' resi) dibuat, link ada di spreadsheet');
+        muatTgrAntre();
+      }).catch(function (e) {
+        btn.disabled = false; $('tgr-pdf-x').disabled = false;
+        note(msg, 'err', 'Gagal: ' + esc(e.message));
+      });
+    };
+    gambar(); sh.hidden = false;
+    sh.onclick = function (e) { if (e.target === sh && !$('tgr-pdf-go').disabled) sh.hidden = true; };
+  }
 
   /* ---------- mulai ---------- */
   if (!cfg) openSetup(false);
