@@ -371,6 +371,7 @@ body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
       <div id="t-dobel" class="note" hidden></div>
       <div id="t-lihat"></div>
       <div class="card">
+        <div class="field"><span class="lbl">Tanggal di spreadsheet</span><div class="chips" id="t-tgl"></div></div>
         <div class="field"><span class="lbl">Toko</span><div class="chips" id="t-toko"></div><div class="sub" id="t-pengirim"></div></div>
         <div class="field"><label for="t-resi">Kode resi</label><input id="t-resi" class="up" autocomplete="off"></div>
         <div class="field"><label for="t-eks">Jasa kirim</label><select id="t-eks"></select></div>
@@ -665,7 +666,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'bd8563ea86';
+  var APP_VERSION = '8d21ad075c';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -2189,8 +2190,18 @@ if (typeof module !== 'undefined') module.exports = Core;
       lihat.innerHTML = '<div class="imgs' + (h.foto.length === 1 ? ' one' : '') + '">' + h.foto.map(function (p, i) { return '<img src="' + p.url + '" alt="Foto resi ' + (i + 1) + '" style="max-height:none;object-fit:contain">'; }).join('') + '</div>';
       lihat.querySelectorAll('img').forEach(function (im) { im.onclick = function () { openZoom(im.src); }; });
     }
-    renderTgrToko(); renderTgrItems(); renderTgrDobel(); cekTgrDobel();
+    renderTgrTgl(); renderTgrToko(); renderTgrItems(); renderTgrDobel(); cekTgrDobel();
     $('t-form').hidden = false;
+  }
+  // Tanggal Hari ini / Besok: pilihan diingat di HP ini sampai diganti, kembali ke Hari ini saat ganti hari
+  function tgrBesok() { var v = LS.get('resiwa.tgrTgl', null); return !!(v && v.pada === tgl(0) && v.besok); }
+  function renderTgrTgl() {
+    var b = tgrBesok(), dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); };
+    $('t-tgl').innerHTML = '<button type="button" data-b="0" class="' + (b ? '' : 'on') + '">Hari ini \u00b7 ' + dm(tgl(0)) + '</button>' +
+      '<button type="button" data-b="1" class="' + (b ? 'on' : '') + '">Besok \u00b7 ' + dm(tgl(1)) + '</button>';
+    $('t-tgl').querySelectorAll('button').forEach(function (x) {
+      x.onclick = function () { LS.set('resiwa.tgrTgl', { pada: tgl(0), besok: x.dataset.b === '1' }); renderTgrTgl(); };
+    });
   }
   function renderTgrToko() {
     var f = T.hal[T.i].f;
@@ -2275,7 +2286,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     note($('t-err'));
     btn.disabled = true; btn.textContent = 'Menyimpan…';
     (h.pdf ? Promise.resolve(h.pdf) : fotoKePdf(h.foto.map(function (p) { return p.blob; }))).then(function (pdf) {
-      return api({ action: 'tgrSimpan', uid: f.uid, resi: f.resi, pesanan: f.pesanan, ekspedisi: f.eks, kodeToko: f.toko, penerima: f.penerima.trim(), operator: cfg.operator || '', pdf: pdf,
+      return api({ action: 'tgrSimpan', uid: f.uid, tanggal: tgrBesok() ? tgl(1) : tgl(0), resi: f.resi, pesanan: f.pesanan, ekspedisi: f.eks, kodeToko: f.toko, penerima: f.penerima.trim(), operator: cfg.operator || '', pdf: pdf,
         items: f.items.map(function (it) {
           return { nama: namaBarang(it), tahun: it.tahun, bahan: it.cover === 'Plastik 40' ? '40 Mikron' : '', qty: it.qty, mobil: it.tipe, jenis: it.jenis,
             warna: it.cover.indexOf('Plastik') === 0 ? it.cover + ' Mikron' : it.cover };
