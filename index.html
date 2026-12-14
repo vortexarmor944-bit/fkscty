@@ -666,7 +666,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '8d21ad075c';
+  var APP_VERSION = 'fa54bf62d1';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1991,17 +1991,35 @@ if (typeof module !== 'undefined') module.exports = Core;
     }, Promise.reject(new Error('x'))).then(function (L) { pdfLib.muatMs = Date.now() - t0; return L; }).catch(function () { pdfLibP = null; throw new Error('Pengolah PDF gagal dimuat. Cek internet lalu coba lagi.'); });
     return pdfLibP;
   }
-  // Satu file PDF berisi banyak resi → satu PDF per halaman (base64)
-  function pecahPdf(file) {
-    return Promise.all([pdfLib(), file.arrayBuffer()]).then(function (a) {
-      var L = a[0];
-      return L.PDFDocument.load(a[1], { ignoreEncryption: true }).then(function (src) {
-        var jobs = src.getPageIndices().map(function (i) {
-          return L.PDFDocument.create().then(function (d) {
-            return d.copyPages(src, [i]).then(function (pg) { d.addPage(pg[0]); return d.saveAsBase64(); });
-          });
+  // Order ID / No. Pesanan tiap halaman (dari teks PDF), untuk menggabung halaman lanjutan resi yang sama
+  function kunciHal(buf) {
+    return pdfJs().then(function (J) { return J.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise; }).then(function (doc) {
+      var n = []; for (var i = 1; i <= doc.numPages; i++) n.push(i);
+      return Promise.all(n.map(function (i) {
+        return doc.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (tc) {
+          var t = tc.items.map(function (x) { return x.str; }).join(' ');
+          var m = /(?:Order\s*ID|No\.?\s*Pesanan|Nomor\s*Pesanan)\s*[:\uff1a]?\s*([A-Z0-9]{8,})/i.exec(t);
+          return m ? m[1].toUpperCase() : '';
         });
-        return Promise.all(jobs);
+      }));
+    }).catch(function () { return []; });
+  }
+  // Satu file PDF berisi banyak resi → satu PDF per resi (base64). Halaman berurutan dengan
+  // Order ID / No. Pesanan yang sama = lanjutan resi yang sama, digabung jadi satu.
+  function pecahPdf(file) {
+    return file.arrayBuffer().then(function (buf) { return Promise.all([pdfLib(), buf, kunciHal(buf)]); }).then(function (a) {
+      var L = a[0], kunci = a[2];
+      return L.PDFDocument.load(a[1], { ignoreEncryption: true }).then(function (src) {
+        var grup = [];
+        src.getPageIndices().forEach(function (i) {
+          if (i > 0 && kunci[i] && kunci[i] === kunci[i - 1]) grup[grup.length - 1].push(i);
+          else grup.push([i]);
+        });
+        return Promise.all(grup.map(function (g) {
+          return L.PDFDocument.create().then(function (d) {
+            return d.copyPages(src, g).then(function (pg) { pg.forEach(function (x) { d.addPage(x); }); return d.saveAsBase64(); });
+          });
+        }));
       });
     });
   }
