@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '15593b8e07';
+  var APP_VERSION = '533bf133bc';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1977,6 +1977,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (window.PDFLib) return Promise.resolve(window.PDFLib);
     if (pdfLibP) return pdfLibP;
     var src = ['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+    var t0 = Date.now();
     pdfLibP = src.reduce(function (p, url) {
       return p.catch(function () {
         return new Promise(function (res, rej) {
@@ -1986,7 +1987,7 @@ if (typeof module !== 'undefined') module.exports = Core;
           document.head.appendChild(sc);
         });
       });
-    }, Promise.reject(new Error('x'))).catch(function () { pdfLibP = null; throw new Error('Pengolah PDF gagal dimuat. Cek internet lalu coba lagi.'); });
+    }, Promise.reject(new Error('x'))).then(function (L) { pdfLib.muatMs = Date.now() - t0; return L; }).catch(function () { pdfLibP = null; throw new Error('Pengolah PDF gagal dimuat. Cek internet lalu coba lagi.'); });
     return pdfLibP;
   }
   // Satu file PDF berisi banyak resi → satu PDF per halaman (base64)
@@ -2041,9 +2042,11 @@ if (typeof module !== 'undefined') module.exports = Core;
     T = { hal: [], i: 0, n: 0 };
     show('s-tgr'); $('t-form').hidden = true; $('t-hal').textContent = f.name;
     note($('t-msg'), 'info', 'Membuka PDF…');
+    var t0 = Date.now(), sdhMuat = !!window.PDFLib;
     pecahPdf(f).then(function (pages) {
       if (!pages.length) throw new Error('PDF kosong.');
       T.hal = pages.map(function (b64) { return { pdf: b64 }; });
+      T.pecahMs = Date.now() - t0; T.libMs = sdhMuat ? 0 : (pdfLib.muatMs || 0);
       tampilHal();
     }).catch(function (err) { note($('t-msg'), 'err', 'PDF tidak bisa dibuka: ' + esc(err.message)); });
   };
@@ -2059,7 +2062,18 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (!h.ocrP) {
       var imgs = h.pdf ? Promise.resolve([{ data: h.pdf, mime: 'application/pdf' }])
         : Promise.all(h.foto.map(function (p) { return toBase64(p.blob); })).then(function (a) { return a.map(function (d) { return { data: d, mime: 'image/jpeg' }; }); });
-      h.ocrP = imgs.then(function (images) { return api({ action: 'ocr', images: images }); }).then(function (j) { return j.data || {}; });
+      var u = { t0: 0, kb: 0 }, n = T.hal.length, tt = T;
+      h.ocrP = imgs.then(function (images) {
+        u.kb = images.reduce(function (a, im) { return a + im.data.length * 0.75 / 1024; }, 0); u.t0 = Date.now();
+        return api({ action: 'ocr', images: images });
+      }).then(function (j) {
+        // catat lama baca ke Log Kecepatan (PDF vs foto) untuk dibandingkan
+        var d = j.data || {}, w = d._waktu || {};
+        var ket = h.pdf ? 'Tangerang PDF ' + (k + 1) + '/' + n + (k === 0 && tt.libMs ? ', muat pengolah PDF ' + (tt.libMs / 1000).toFixed(1) + ' dtk' : '') : 'Tangerang foto';
+        catatWaktu({ foto: h.pdf ? 1 : h.foto.length, kb: u.kb, kompres: h.pdf ? (k === 0 ? tt.pecahMs || 0 : 0) : (h.foto.kompresMs || 0), total: Date.now() - u.t0,
+          server: w.server, gemini: w.gemini, jeda: w.jeda, model: d._model || '', ket: ket });
+        return d;
+      });
       h.ocrP.catch(function () { h.ocrP = null; });
     }
     return h.ocrP;
