@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'fbee7dd856';
+  var APP_VERSION = '64abcd8349';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -2186,7 +2186,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         lihat.firstChild.onclick = function () { window.open(URL.createObjectURL(b64Blob(h.pdf, 'application/pdf')), '_blank'); };
       });
     } else {
-      lihat.innerHTML = '<div class="imgs' + (h.foto.length === 1 ? ' one' : '') + '">' + h.foto.map(function (p, i) { return '<img src="' + p.url + '" alt="Foto resi ' + (i + 1) + '">'; }).join('') + '</div>';
+      lihat.innerHTML = '<div class="imgs' + (h.foto.length === 1 ? ' one' : '') + '">' + h.foto.map(function (p, i) { return '<img src="' + p.url + '" alt="Foto resi ' + (i + 1) + '" style="max-height:none;object-fit:contain">'; }).join('') + '</div>';
       lihat.querySelectorAll('img').forEach(function (im) { im.onclick = function () { openZoom(im.src); }; });
     }
     renderTgrToko(); renderTgrItems(); renderTgrDobel(); cekTgrDobel();
