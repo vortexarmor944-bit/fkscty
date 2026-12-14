@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'e870a9fbc0';
+  var APP_VERSION = '15593b8e07';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -978,9 +978,11 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
 
   /* ---------- chip kode toko ---------- */
+  // Toko supplier Bandung saja (Maxguard & Gllazio hanya di mode Supplier Tangerang)
+  function tokoBdg() { return db.toko.filter(function (t) { return ['Maxguard', 'Gllazio'].indexOf(t.kode) === -1; }); }
   function renderShops(boxId, current, onPick) {
     var box = $(boxId);
-    box.innerHTML = db.toko.map(function (t) {
+    box.innerHTML = tokoBdg().map(function (t) {
       return '<button type="button" data-k="' + esc(t.kode) + '" class="' + (t.kode === current ? 'on' : '') + '" aria-label="' + esc(t.nama + ' (' + t.kode + ')') + '">' + esc(t.kode) + '</button>';
     }).join('');
     box.querySelectorAll('button').forEach(function (b) { b.onclick = function () { onPick(b.dataset.k); }; });
@@ -1010,7 +1012,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (o.nama_pengirim && Core.butuhPesanan(o.nama_pengirim)) S.wajibPesanan = true;
     if (!S.pesanan && o.no_pesanan) S.pesanan = String(o.no_pesanan).replace(/\s/g, '').toUpperCase();
     if (!S.kodeToko && o.nama_pengirim) {
-      var shop = Core.detectShop(o.nama_pengirim, db.toko);
+      var shop = Core.detectShop(o.nama_pengirim, tokoBdg());
       S.pengirim = o.nama_pengirim;
       S.kodeToko = shop ? shop.kode : '';
     }
