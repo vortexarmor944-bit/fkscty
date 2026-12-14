@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'efc37b9dee';
+  var APP_VERSION = 'e870a9fbc0';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -708,7 +708,10 @@ if (typeof module !== 'undefined') module.exports = Core;
     renderRiwayat();
   }
   /* ---------- riwayat semua HP (dari laporan), hari ini + kemarin, pilih toko ---------- */
-  var RW_TOKO = [['TXS', 'TX Shopee'], ['TXT', 'TX TikTok'], ['TO', 'TO'], ['TOV', 'TOV'], ['MAXGUARD', 'Maxguard'], ['GLLAZIO', 'Gllazio']];
+  // Riwayat ikut supplier yang dipilih: Bandung = TX/TO/TOV, Tangerang = Maxguard/Gllazio
+  var RW_BDG = [['TXS', 'TX Shopee'], ['TXT', 'TX TikTok'], ['TO', 'TO'], ['TOV', 'TOV']];
+  var RW_TGR = [['MAXGUARD', 'Maxguard'], ['GLLAZIO', 'Gllazio']];
+  var RW_TOKO = RW_BDG;
   var RW = LS.get('resiwa.rw', null), rwToko = LS.get('resiwa.rwtoko', null) || {}, rwBuka = {}, rwMuat = false, rwErr = '';
   function rwSemua() { return RW_TOKO.every(function (t) { return rwToko[t[0]]; }) || RW_TOKO.every(function (t) { return !rwToko[t[0]]; }); }
   function rwGrup(toko) { var k = String(toko).split(' - ')[0].trim().toUpperCase(); return k === 'TX' ? (/tiktok/i.test(toko) ? 'TXT' : 'TXS') : k; }
@@ -722,13 +725,15 @@ if (typeof module !== 'undefined') module.exports = Core;
       .then(function () { rwMuat = false; if (!$('s-home').hidden) renderRiwayat(); });
   }
   function renderRiwayat() {
+    RW_TOKO = SUP === 'tangerang' ? RW_TGR : RW_BDG;
+    var punya = function (p) { return RW_TOKO.some(function (t) { return t[0] === rwGrup(p.toko); }); };
     var semua = rwSemua();
     var chips = '<div class="by-toko" id="rw-toko" style="margin:2px 0 4px"><button type="button" data-t="semua" class="' + (semua ? 'on' : '') + '">Semua toko</button>' +
       RW_TOKO.map(function (t) { var on = !semua && rwToko[t[0]]; return '<button type="button" data-t="' + t[0] + '" class="' + (on ? 'on' : '') + '">' + (on ? '\u2713 ' : '') + t[1] + '</button>'; }).join('') + '</div>';
     var info = rwMuat ? 'Memuat riwayat\u2026' : rwErr ? '\u26a0 Gagal memuat (' + esc(rwErr) + '), tampil data terakhir' : (RW && RW.at ? 'Diperbarui ' + new Date(RW.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '');
     var html = chips + (info ? '<div class="sub" style="margin-bottom:6px">' + info + '</div>' : '');
     // resi HP ini yang belum tersimpan
-    var pend = antrean();
+    var pend = SUP === 'tangerang' ? [] : antrean();
     if (pend.length) {
       html += '<div class="sub" style="margin:4px 0">Belum tersimpan (HP ini)</div><div style="background:var(--warn);border-radius:12px;padding:2px 10px;margin-bottom:6px">' + pend.map(function (q) {
         var r = q.row, st = statusKirim(r.uid);
@@ -737,7 +742,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       }).join('') + '</div>';
     }
     if (!RW) { html += '<div class="sub">' + (rwMuat ? '' : 'Belum ada data riwayat.') + '</div>'; $('hist').innerHTML = html; pasangChipRiwayat(); return; }
-    var list = RW.pesanan.filter(function (p) { return semua || rwToko[rwGrup(p.toko)]; });
+    var list = RW.pesanan.filter(function (p) { return punya(p) && (semua || rwToko[rwGrup(p.toko)]); });
     [{ d: RW.hariIni, label: 'Hari ini' }, { d: RW.kemarin, label: 'Kemarin' }].forEach(function (g) {
       var hari = list.filter(function (p) { return p.waktu.slice(0, 10) === g.d; });
       var pcs = hari.reduce(function (a, p) { return a + (Number(p.qty) || 0); }, 0);
@@ -1961,7 +1966,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (SUP === 'tangerang') { renderTgrAntre(); muatTgrAntre(); }
   }
   $('sup').querySelectorAll('button').forEach(function (b) {
-    b.onclick = function () { SUP = b.dataset.s; LS.set('resiwa.sup', SUP); tgrMode(); };
+    b.onclick = function () { SUP = b.dataset.s; LS.set('resiwa.sup', SUP); tgrMode(); renderRiwayat(); };
   });
 
   // pdf-lib dimuat hanya saat dibutuhkan (cdnjs, cadangan jsdelivr)
