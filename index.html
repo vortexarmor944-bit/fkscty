@@ -665,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '7886b49257';
+  var APP_VERSION = 'fbee7dd856';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -2178,7 +2178,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       lihat.innerHTML = '<div class="sub" style="text-align:center;padding:12px">Memuat gambar resi…</div>';
       gambarHal(h).then(function (url) {
         if (!T || T.hal[T.i] !== h) return;
-        lihat.innerHTML = '<div class="imgs one"><img src="' + url + '" alt="Gambar resi" style="object-position:top"></div>';
+        lihat.innerHTML = '<div class="imgs one"><img src="' + url + '" alt="Gambar resi" style="max-height:none;object-fit:contain"></div>';
         lihat.querySelector('img').onclick = function () { openZoom(url); };
       }, function () {
         if (!T || T.hal[T.i] !== h) return;
