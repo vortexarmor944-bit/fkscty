@@ -622,6 +622,26 @@ if (typeof module !== 'undefined') module.exports = Core;
       if (/^strip ?2/i.test(w.variasi)) { set[h.replace(/\bstrip 2\b/g, 'lis').toUpperCase()] = 1; set[h.replace(/\blis\b/g, 'strip 2').toUpperCase()] = 1; }
     });
     $('dl-warna').innerHTML = Object.keys(set).sort().map(function (h) { return '<option value="' + esc(h) + '">'; }).join('');
+    VARIAN = Object.keys(set);
+  }
+  // Varian yang dikenal database: dipakai untuk menolak salah ketik (mis. "ABU TUA POL") sebelum dikirim
+  var VARIAN = [];
+  function normV(w) { return String(w || '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function varianOk(w) { var n = normV(w); return !n || VARIAN.indexOf(n) >= 0; }
+  function jarak(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function saranVarian(w) {
+    var n = normV(w), awal = VARIAN.filter(function (v) { return v.indexOf(n) === 0; });
+    if (awal.length) return awal.sort(function (a, b) { return a.length - b.length; }).slice(0, 3);
+    return VARIAN.map(function (v) { return { v: v, d: jarak(n, v) }; })
+      .filter(function (x) { return x.d <= Math.max(2, Math.round(n.length / 4)); })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, 3).map(function (x) { return x.v; });
   }
   function knownCar(t, jenis) {
     var n = Core.norm(t);
@@ -666,7 +686,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'fa54bf62d1';
+  var APP_VERSION = '6fa1248c11';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -912,7 +932,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         '<div class="field"><label>Varian Warna <span class="req">*</span></label>' +
         (it.variasi ? '<div class="sub">Variasi di resi: ' + esc(it.variasi) + '</div>' : '') +
         '<div class="note warn f-wnote" hidden></div><div class="row f-choices" hidden></div>' +
-        '<input class="up f-warna" list="dl-warna" autocomplete="off" placeholder="Ketik atau pilih"></div>' +
+        '<input class="up f-warna" list="dl-warna" autocomplete="off" placeholder="Ketik atau pilih"><div class="note err f-wbad" hidden></div></div>' +
         '<div class="field" style="flex-direction:row;align-items:center;justify-content:space-between"><span class="lbl">Jumlah (pcs)</span>' +
         '<div class="stepper"><button type="button" class="f-m" aria-label="Kurangi">−</button><output class="f-q"></output><button type="button" class="f-p" aria-label="Tambah">+</button></div></div>';
       box.appendChild(el);
@@ -934,6 +954,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       q('.f-warna').setAttribute('aria-label', 'Varian warna produk ' + (i + 1));
       q('.f-mobil').oninput = function () { it.mobil = this.value; it.mobilManual = true; updateItem(el, it, onChange); onChange(); };
       q('.f-warna').oninput = function () { it.warna = this.value; it.warnaManual = true; updateItem(el, it, onChange); onChange(); };
+      q('.f-warna').onblur = function () { updateItem(el, it, onChange); };
       q('.f-m').onclick = function () { it.qty = Math.max(1, it.qty - 1); q('.f-q').textContent = it.qty; onChange(); };
       q('.f-p').onclick = function () { it.qty += 1; q('.f-q').textContent = it.qty; onChange(); };
       if (q('.item-x')) q('.item-x').onclick = function () { S.items.splice(i, 1); renderItems(boxId, onChange); onChange(); };
@@ -954,6 +975,16 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
     } else if (r && !r.ketemu && !it.warnaManual) note(wn, 'warn', 'Variasi “' + esc(it.variasi) + '” belum ada di database warna. Isi manual.');
     else note(wn);
+    var bad = q('.f-wbad');
+    if (varianOk(it.warna) || document.activeElement === q('.f-warna')) note(bad); // dicek setelah selesai mengetik
+    else {
+      var sr = saranVarian(it.warna);
+      note(bad, 'err', '<b>Varian \u201c' + esc(normV(it.warna)) + '\u201d tidak ada di database.</b> ' + (sr.length ? 'Maksudnya:' : 'Pilih dari daftar varian.') +
+        (sr.length ? '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + sr.map(function (v) { return '<button type="button" class="btn btn-o" style="min-height:40px;font-size:13px">' + esc(v) + '</button>'; }).join('') + '</div>' : ''));
+      bad.querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () { it.warna = b.textContent.toLowerCase(); it.warnaManual = true; q('.f-warna').value = b.textContent; updateItem(el, it, onChange); onChange(); };
+      });
+    }
     var box = q('.f-new');
     if (knownCar(it.mobil, it.jenis)) { box.hidden = true; return; }
     note(box, 'info', '<div style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b>' + esc(String(it.mobil).toUpperCase()) + '</b> belum ada di database. Simpan supaya berikutnya terbaca otomatis?</span><button type="button" class="btn" style="background:#1D3A6E;color:#fff;min-height:44px">Simpan</button></div>');
@@ -969,6 +1000,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     S.items.forEach(function (it, i) {
       if (!String(it.mobil || '').trim()) miss.push('tipe ' + jenisLabel(it.jenis).toLowerCase() + ' produk ' + (i + 1));
       if (!String(it.warna || '').trim()) miss.push('varian warna produk ' + (i + 1));
+      else if (!varianOk(it.warna)) miss.push('varian warna produk ' + (i + 1) + ' belum benar');
     });
     return miss;
   }
