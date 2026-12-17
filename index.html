@@ -311,7 +311,7 @@ body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
       <div class="field" id="m-maks-wrap"><label for="m-maks">Batas Waktu Kirim (maksimal)</label>
         <div class="row"><input id="m-maks" type="number" min="1" inputmode="numeric" value="60" style="flex:2">
           <div class="chips" id="m-satuan" style="flex:2"><button data-s="menit" class="on">Menit</button><button data-s="jam">Jam</button></div></div></div>
-      <div class="field"><label for="m-pesanan">Nomor Pesanan <span class="req">*</span></label><input id="m-pesanan" class="up" autocomplete="off"></div>
+      <div class="field"><label for="m-pesanan">Nomor Pesanan <span class="req">*</span></label><input id="m-pesanan" class="up" autocomplete="off"><div id="m-cocok" class="note err" hidden></div></div>
       <div class="field"><span class="lbl">Kode Toko <span class="req">*</span></span><div class="chips" id="m-toko"></div></div>
     </div>
     <div id="m-items" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -686,7 +686,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '6fa1248c11';
+  var APP_VERSION = '2eb7c73ef1';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -1205,7 +1205,31 @@ if (typeof module !== 'undefined') module.exports = Core;
     document.querySelectorAll('#m-satuan button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === S.satuan); });
     renderShops('m-toko', S.kodeToko, function (k) { S.kodeToko = k; renderManual(); refreshManual(); });
   }
-  function refreshManual() { $('m-prev').textContent = Core.captionManual(S); }
+  // Nomor pesanan Shopee: diawali tanggal (yymmdd) + huruf/angka, mis. 2612174V45Y9P9. TikTok: 16-20 digit angka.
+  function platPesanan(p) {
+    p = String(p || '').toUpperCase().replace(/\s/g, '');
+    if (/^\d{16,20}$/.test(p)) return 'TikTok';
+    if (/^\d{6}[A-Z0-9]{6,10}$/.test(p) && /[A-Z]/.test(p)) return 'Shopee';
+    return '';
+  }
+  function platLayanan(n) { return /^tiktok/i.test(n) ? 'TikTok' : /^(spx|shopee)/i.test(n) ? 'Shopee' : ''; }
+  function cocokManual() {
+    var pp = platPesanan(S.pesanan), pl = platLayanan(S.layanan);
+    return !pp || !pl || pp === pl ? null : { pesanan: pp, layanan: pl };
+  }
+  function refreshManual() {
+    $('m-prev').textContent = Core.captionManual(S);
+    var c = cocokManual(), box = $('m-cocok');
+    if (!c) { note(box); return; }
+    // saran: layanan platform yang cocok, utamakan yang satu tab (Instant / Sameday)
+    var cand = db.layanan.filter(function (l) { return platLayanan(l.nama) === c.pesanan; });
+    cand.sort(function (a, b) { return (a.jenis.toLowerCase() === S.jenis ? 0 : 1) - (b.jenis.toLowerCase() === S.jenis ? 0 : 1); });
+    note(box, 'err', '<b>Nomor pesanan ini ' + c.pesanan + ', tapi jasa kirim ' + esc(S.layanan) + ' (' + c.layanan + ').</b> Ganti ke:' +
+      '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + cand.map(function (l, i) { return '<button type="button" class="btn btn-o" data-i="' + i + '" style="min-height:40px;font-size:13px">' + esc(l.nama) + '</button>'; }).join('') + '</div>');
+    box.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () { var l = cand[+b.dataset.i]; S.jenis = l.jenis.toLowerCase(); S.layanan = l.nama; renderManual(); refreshManual(); };
+    });
+  }
   $('btn-manual').onclick = function () { if (!db) { toast('Database belum dimuat. Tekan "Muat ulang database".'); return; } openManual(); };
   $('btn-manual-back').onclick = goHome;
   document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { S.jenis = b.dataset.jenis; renderManual(); refreshManual(); }; });
@@ -1219,6 +1243,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (!S.layanan) miss.push('jasa kirim');
     if (!S.pesanan) miss.push('nomor pesanan');
     if (!S.kodeToko) miss.push('kode toko');
+    if (cocokManual()) miss.push('jasa kirim belum cocok dengan nomor pesanan');
     miss = miss.concat(itemsMissing());
     if (miss.length) { note($('m-err'), 'err', 'Lengkapi dulu: ' + miss.join(', ') + '.'); return; }
     note($('m-err'));
