@@ -211,6 +211,15 @@ html.dark ::placeholder{color:#7D8F88}
 html.dark h1 span{color:#7FD8B3!important}
 html.dark body.tgr h1 span{color:#9CC4F5!important}
 html.dark #tgr-card b,html.dark #tgr-card span{color:#9CC4F5!important}
+html.dark .sum,html.dark [style*="background:#fff"]:not(.c-img),html.dark .adm-scroll,html.dark .adm-row,html.dark .adm-jn button,html.dark .by-row,html.dark .by-row select,html.dark .by-txt,html.dark .adm-sel select,html.dark .adm-ok,html.dark .seg button.on,html.dark .by-hg{background:var(--gl)!important;border-color:var(--glb)!important;color:var(--ink)}
+html.dark .sum div{border-bottom-color:rgba(255,255,255,.08)}
+html.dark .seg{background:rgba(255,255,255,.08)!important}
+html.dark .adm-grid th{background:rgba(70,200,150,.16)}
+html.dark .adm-row.ubah,html.dark .by-row.warn,html.dark .adm-ubah{background:rgba(240,170,60,.14)!important;color:#F5C98A}
+html.dark .adm-row.ok{background:rgba(70,200,150,.12)!important}
+html.dark .pill.st-wait{background:rgba(255,255,255,.08);color:var(--mut)}
+html.dark .btn-p:disabled{background:rgba(255,255,255,.1)!important;color:var(--mut);box-shadow:none}
+html.dark .tag.red,html.dark .item-x{background:rgba(230,80,70,.18);color:#F5A9A2}
 </style>
 </head>
 <body>
@@ -760,7 +769,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-tema').onclick = function () { var t = document.documentElement.classList.contains('dark') ? 'terang' : 'gelap'; LS.set('resiwa.tema', t); pasangTema(t); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '43fd3ea1d3';
+  var APP_VERSION = '4a832c2b27';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
