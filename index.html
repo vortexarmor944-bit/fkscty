@@ -151,6 +151,30 @@ body:not(.tgr) .sup button[data-s=bandung]{background:#0E6B52;color:#fff}
 body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
 .t-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #D6E4F3;font-size:13px}
 .t-row span:last-child{color:var(--mut)}
+/* ---------- tampilan liquid glass ---------- */
+:root{--gl:rgba(255,255,255,.42);--glb:rgba(255,255,255,.75);--gls:0 8px 32px rgba(16,40,32,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+html,body{background:transparent!important}
+html{background:#EEF5F1}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
+ radial-gradient(60% 40% at 15% 10%,rgba(14,107,82,.55),transparent 70%),
+ radial-gradient(50% 35% at 90% 30%,rgba(250,200,120,.45),transparent 70%),
+ radial-gradient(70% 45% at 40% 95%,rgba(90,190,150,.55),transparent 70%),#EEF5F1}
+body.tgr::before{background:
+ radial-gradient(60% 40% at 15% 10%,rgba(24,95,165,.55),transparent 70%),
+ radial-gradient(50% 35% at 90% 30%,rgba(200,160,240,.45),transparent 70%),
+ radial-gradient(70% 45% at 40% 95%,rgba(100,160,230,.55),transparent 70%),#EEF3F9}
+.card,.hist .it,.drop,.icon-btn,.by-card,#tgr-card>div,body:not(.tgr) .sup button[data-s=tangerang],body.tgr .sup button[data-s=bandung],.chips button:not(.on),.btn-o,input,select,.stepper button{
+ background:var(--gl)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+ border:1px solid var(--glb)!important;box-shadow:var(--gls)}
+.card,.drop{border-radius:24px}.hist .it{border-radius:20px}
+.drop{border:1.5px dashed rgba(14,107,82,.35)!important}
+.btn-p,.chips button.on,body:not(.tgr) .sup button[data-s=bandung],body.tgr .sup button[data-s=tangerang]{border-radius:999px!important;box-shadow:0 6px 20px rgba(14,107,82,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn,button{border-radius:999px}
+.by-sheet{background:rgba(10,30,24,.25)}
+.by-card{border-radius:28px 28px 0 0;background:rgba(255,255,255,.7)!important}
+.pill{background:rgba(255,255,255,.7);border:1px solid var(--glb)}
+
+.app{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -687,7 +711,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = 'dc07bae2db';
+  var APP_VERSION = '0f327ff898';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
