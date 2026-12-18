@@ -8,6 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>ResiFlow</title>
+<script>try{if(localStorage.getItem('resiwa.tema')==='"gelap"')document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
 *{box-sizing:border-box}
 :root{--g:#0E6B52;--g2:#E3F1EB;--ink:#13201C;--mut:#4F5F59;--bd:#CFD9D4;--bg:#F4F7F5;--warn:#FDEFD9;--warnInk:#6E3C00;--blue:#E8EEF9;--blueInk:#1D3A6E;--red:#B3261E}
@@ -163,7 +164,7 @@ body.tgr::before{background:
  radial-gradient(60% 40% at 15% 10%,rgba(24,95,165,.55),transparent 70%),
  radial-gradient(50% 35% at 90% 30%,rgba(200,160,240,.45),transparent 70%),
  radial-gradient(70% 45% at 40% 95%,rgba(100,160,230,.55),transparent 70%),#EEF3F9}
-.card,.hist .it,.drop,.icon-btn,.by-card,#tgr-card>div,body:not(.tgr) .sup button[data-s=tangerang],body.tgr .sup button[data-s=bandung],.chips button:not(.on),.btn-o,input,select,.stepper button{
+.card,.hist .it,.drop,.icon-btn,.by-card,body:not(.tgr) .sup button[data-s=tangerang],body.tgr .sup button[data-s=bandung],.chips button:not(.on),.btn-o,input,select,.stepper button{
  background:var(--gl)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
  border:1px solid var(--glb)!important;box-shadow:var(--gls)}
 .card,.drop{border-radius:24px}.hist .it{border-radius:20px}
@@ -175,6 +176,41 @@ body.tgr::before{background:
 .pill{background:rgba(255,255,255,.7);border:1px solid var(--glb)}
 
 .app{position:relative;z-index:1}
+/* ---------- mode malam (tombol bulan/matahari) ---------- */
+html.dark{--ink:#E8F0EC;--mut:#9FB2AA;--bd:rgba(255,255,255,.16);--g2:rgba(70,200,150,.16);--blue:rgba(110,160,240,.16);--blueInk:#A9C8F5;--warn:rgba(240,170,60,.16);--warnInk:#F5C98A;
+ --gl:rgba(28,40,36,.5);--glb:rgba(255,255,255,.12);--gls:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color-scheme:dark}
+html.dark{background:#0B1411!important}
+html.dark,html.dark body{color:var(--ink)}
+html.dark body::before{background:
+ radial-gradient(60% 40% at 15% 10%,rgba(14,107,82,.55),transparent 70%),
+ radial-gradient(50% 35% at 90% 30%,rgba(160,110,40,.30),transparent 70%),
+ radial-gradient(70% 45% at 40% 95%,rgba(20,120,90,.45),transparent 70%),#0B1411!important}
+html.dark body.tgr::before{background:
+ radial-gradient(60% 40% at 15% 10%,rgba(24,95,165,.55),transparent 70%),
+ radial-gradient(50% 35% at 90% 30%,rgba(110,70,170,.35),transparent 70%),
+ radial-gradient(70% 45% at 40% 95%,rgba(30,80,150,.45),transparent 70%),#0A1018!important}
+html.dark .chips button:not(.on),html.dark .opts button,html.dark .seg button,html.dark .btn-t,html.dark .icon-btn,html.dark .by-opt,html.dark .by-toko button:not(.on),html.dark input,html.dark select,html.dark textarea,html.dark .stepper button,html.dark .stepper output{color:var(--ink)!important}
+html.dark .btn-o,html.dark body:not(.tgr) .sup button[data-s=tangerang],html.dark body.tgr .sup button[data-s=bandung]{color:#7FD8B3!important}
+html.dark body:not(.tgr) .sup button[data-s=tangerang],html.dark body.tgr .btn-o,html.dark body.tgr .chips button:not(.on){color:#9CC4F5!important}
+html.dark body.tgr .sup button[data-s=bandung]{color:#7FD8B3!important}
+html.dark .btn-b{color:var(--blueInk)}
+html.dark .seg{background:rgba(255,255,255,.08)}
+html.dark .seg button.on{background:rgba(255,255,255,.14);color:#7FD8B3}
+html.dark .opts button,html.dark .by-opt,html.dark .item,html.dark .by-row,html.dark .by-toko button:not(.on){background:var(--gl)!important;border-color:var(--glb)!important}
+html.dark .item{border:1px solid var(--glb)}
+html.dark .hist-h span,html.dark .pill{color:#7FD8B3}
+html.dark body.tgr .hist-h span{color:#9CC4F5}
+html.dark .pill{background:rgba(255,255,255,.08)!important}
+html.dark .by-card{background:rgba(22,32,29,.85)!important}
+html.dark .note.ok{color:#9FE3C4}
+html.dark .note.err{background:rgba(230,80,70,.18);color:#F5A9A2}
+html.dark .drop{border-color:rgba(127,216,179,.35)!important}
+html.dark .toast{background:rgba(240,245,243,.95);color:#13201C}
+html.dark header.top img{filter:brightness(1.1)}
+html.dark ::placeholder{color:#7D8F88}
+html.dark h1 span{color:#7FD8B3!important}
+html.dark body.tgr h1 span{color:#9CC4F5!important}
+html.dark #tgr-card b,html.dark #tgr-card span{color:#9CC4F5!important}
 </style>
 </head>
 <body>
@@ -221,6 +257,7 @@ body.tgr::before{background:
   <header class="top" style="justify-content:space-between">
     <div style="display:flex;align-items:center;gap:10px"><img src="icon.svg" alt="" width="40" height="40"><div><h1>Resi<span style="color:var(--g)">Flow</span></h1><div class="sub" id="hello">Halo</div></div></div>
     <div style="display:flex;gap:8px">
+    <button class="icon-btn" id="btn-tema" aria-label="Mode malam"></button>
     <button class="icon-btn" id="btn-update" aria-label="Perbarui aplikasi dan database"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg></button>
     <button class="icon-btn" id="btn-settings" aria-label="Pengaturan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
     </div>
@@ -709,9 +746,21 @@ if (typeof module !== 'undefined') module.exports = Core;
   };
   $('btn-setup-cancel').onclick = goHome;
   $('btn-settings').onclick = function () { openSetup(true); };
+  // Mode malam: tombol bulan/matahari, pilihan diingat di HP ini
+  var IKON_BULAN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>';
+  var IKON_MATAHARI = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>';
+  function pasangTema(t) {
+    var gelap = t === 'gelap';
+    document.documentElement.classList.toggle('dark', gelap);
+    $('btn-tema').innerHTML = gelap ? IKON_MATAHARI : IKON_BULAN;
+    $('btn-tema').setAttribute('aria-label', gelap ? 'Mode terang' : 'Mode malam');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = gelap ? '#0B1411' : '#13201C';
+  }
+  pasangTema(LS.get('resiwa.tema', 'terang'));
+  $('btn-tema').onclick = function () { var t = document.documentElement.classList.contains('dark') ? 'terang' : 'gelap'; LS.set('resiwa.tema', t); pasangTema(t); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '0f327ff898';
+  var APP_VERSION = '43fd3ea1d3';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
