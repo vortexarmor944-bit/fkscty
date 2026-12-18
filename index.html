@@ -407,6 +407,7 @@ body.tgr .sup button[data-s=tangerang]{background:#185FA5;color:#fff}
 <datalist id="dl-warna"></datalist>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="by-sheet" id="tgr-sheet" hidden></div>
+<div class="by-sheet" id="rw-sheet" hidden></div>
 </div>
 
 <script>
@@ -686,7 +687,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-settings').onclick = function () { openSetup(true); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '2eb7c73ef1';
+  var APP_VERSION = 'dc07bae2db';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -772,7 +773,8 @@ if (typeof module !== 'undefined') module.exports = Core;
       var tampil = rwBuka[g.label] ? hari : hari.slice(0, 10);
       html += tampil.map(function (p) {
         var isi = p.tipe.length > 1 ? p.tipe.length + ' produk' : (p.tipe[0] || '') + (p.varian[0] ? ' \u00b7 ' + p.varian[0] : '');
-        return '<div class="it"><div><div class="t">' + esc((p.eks ? p.eks + ' \u00b7 ' : '') + (p.resi || p.pesanan)) + '</div><div class="s">' + esc(isi + ' \u00b7 ' + rwLabel(rwGrup(p.toko)) + (p.operator ? ' \u00b7 ' + p.operator : '')) + '</div></div><span class="pill">\u2713 ' + esc(p.waktu.slice(11, 16).replace(':', '.')) + '</span></div>';
+        var bisa = p.tab && p.items && p.waktu.slice(0, 7) === String(RW.hariIni).slice(0, 7); // hanya bulan ini
+        return '<div class="it' + (bisa ? ' rw-ubah" role="button" tabindex="0" data-k="' + RW.pesanan.indexOf(p) : '') + '"><div><div class="t">' + esc((p.eks ? p.eks + ' \u00b7 ' : '') + (p.resi || p.pesanan)) + '</div><div class="s">' + esc(isi + ' \u00b7 ' + rwLabel(rwGrup(p.toko)) + (p.operator ? ' \u00b7 ' + p.operator : '')) + '</div></div><span style="display:flex;gap:8px;align-items:center"><span class="pill">\u2713 ' + esc(p.waktu.slice(11, 16).replace(':', '.')) + '</span>' + (bisa ? '<span aria-hidden="true" style="font-size:17px;color:var(--g)">\u270e</span>' : '') + '</span></div>';
       }).join('');
       if (hari.length > 10 && !rwBuka[g.label]) html += '<button type="button" class="btn btn-t rw-lagi" data-g="' + g.label + '" style="min-height:40px;font-size:13px">Tampilkan ' + (hari.length - 10) + ' lainnya</button>';
     });
@@ -793,6 +795,85 @@ if (typeof module !== 'undefined') module.exports = Core;
       };
     });
     $('hist').querySelectorAll('.rw-lagi').forEach(function (b) { b.onclick = function () { rwBuka[b.dataset.g] = true; renderRiwayat(); }; });
+    $('hist').querySelectorAll('.rw-ubah').forEach(function (el) { el.onclick = function () { bukaUbah(RW.pesanan[Number(el.dataset.k)]); }; });
+  }
+  /* ---------- ubah catatan dari riwayat (bulan ini) ---------- */
+  var COVER_TGR = ['Plastik 40', 'Plastik 80', 'Polyester', '3 Lapis', '4 Lapis'];
+  function bukaUbah(p) {
+    if (!p) return;
+    var tgr = ['Maxguard', 'Gllazio'].indexOf(String(p.toko).split(' - ')[0].trim()) >= 0;
+    var U = { kode: String(p.toko).split(' - ')[0].trim(), eks: p.eks, items: p.items.map(function (it) {
+      var cv = tgr ? (jenisCover(it.warna) || (COVER_TGR.indexOf(it.warna) >= 0 ? it.warna : '')) : '';
+      return { jenis: it.jenis === 'motor' ? 'motor' : 'mobil', mobil: String(it.mobil || '').toUpperCase(), warna: String(it.warna || '').toUpperCase(), qty: Number(it.qty) || 1, cover: cv };
+    }) };
+    var kodes = tgr ? ['Maxguard', 'Gllazio'] : tokoBdg().map(function (t) { return t.kode; });
+    var eksL = [];
+    (db.ekspedisi || []).concat(db.layanan || []).forEach(function (e) { var n = String(e.nama || '').trim(); if (n && eksL.indexOf(n) < 0) eksL.push(n); });
+    if (U.eks && eksL.indexOf(U.eks) < 0) eksL.unshift(U.eks);
+    var sh = $('rw-sheet');
+    var chip = function (list, on, attr) { return list.map(function (x) { return '<button type="button" ' + attr + '="' + esc(x) + '" class="' + (x === on ? 'on' : '') + '">' + esc(x) + '</button>'; }).join(''); };
+    var gambar = function () {
+      sh.innerHTML = '<div class="by-card"><div class="by-h">Ubah catatan</div><div class="sub">' + esc((p.resi || p.pesanan) + ' \u00b7 tercatat ' + p.waktu.slice(11, 16).replace(':', '.')) + '</div>' +
+        '<div class="field"><span class="lbl">Kode toko</span><div class="chips wrap" id="u-kode">' + chip(kodes, U.kode, 'data-v') + '</div></div>' +
+        '<div class="field"><label for="u-eks">Ekspedisi</label><select id="u-eks">' + eksL.map(function (e) { return '<option' + (e === U.eks ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
+        U.items.map(function (it, i) {
+          return '<div class="item" data-i="' + i + '" style="display:flex;flex-direction:column;gap:8px">' + (U.items.length > 1 ? '<b>Produk ' + (i + 1) + '</b>' : '') +
+            (tgr ? '' : '<div class="chips u-jenis">' + ['mobil', 'motor'].map(function (j) { return '<button type="button" data-j="' + j + '" class="' + (it.jenis === j ? 'on' : '') + '">' + jenisLabel(j) + '</button>'; }).join('') + '</div>') +
+            '<div class="field"><label>Tipe ' + jenisLabel(it.jenis).toLowerCase() + '</label><input class="up u-mobil" list="' + (it.jenis === 'motor' ? 'dl-motor' : 'dl-mobil') + '" autocomplete="off" value="' + esc(it.mobil) + '"></div>' +
+            (tgr ? '<div class="field"><span class="lbl">Jenis cover</span><div class="chips wrap u-cover">' + chip(COVER_TGR, it.cover, 'data-c') + '</div></div>'
+              : '<div class="field"><label>Varian warna</label><input class="up u-warna" list="dl-warna" autocomplete="off" value="' + esc(it.warna) + '"><div class="note err u-wbad" hidden></div></div>') +
+            '<div class="field" style="flex-direction:row;align-items:center;justify-content:space-between"><span class="lbl">Jumlah (pcs)</span><div class="stepper"><button type="button" class="u-m" aria-label="Kurangi">\u2212</button><output class="u-q">' + it.qty + '</output><button type="button" class="u-p" aria-label="Tambah">+</button></div></div></div>';
+        }).join('') +
+        '<div class="sub">' + (tgr ? 'Spreadsheet supplier ikut dibenarkan. Harga tetap dari supplier.' : 'Harga beli dihitung ulang otomatis. Pesan WA tidak dikirim ulang.') + '</div>' +
+        '<div id="u-msg" class="note" hidden></div>' +
+        '<button type="button" class="btn btn-p" id="u-simpan">Simpan perubahan</button><button type="button" class="btn btn-t" id="u-batal">Batal</button></div>';
+      sh.querySelectorAll('#u-kode button').forEach(function (b) { b.onclick = function () { U.kode = b.dataset.v; gambar(); }; });
+      $('u-eks').onchange = function () { U.eks = this.value; };
+      sh.querySelectorAll('.item').forEach(function (el) {
+        var it = U.items[Number(el.dataset.i)], q = function (c) { return el.querySelector(c); };
+        el.querySelectorAll('.u-jenis button').forEach(function (b) { b.onclick = function () { it.jenis = b.dataset.j; gambar(); }; });
+        el.querySelectorAll('.u-cover button').forEach(function (b) { b.onclick = function () { it.cover = b.dataset.c; gambar(); }; });
+        q('.u-mobil').oninput = function () { it.mobil = this.value.toUpperCase(); };
+        q('.u-m').onclick = function () { it.qty = Math.max(1, it.qty - 1); q('.u-q').textContent = it.qty; };
+        q('.u-p').onclick = function () { it.qty += 1; q('.u-q').textContent = it.qty; };
+        if (!q('.u-warna')) return;
+        var cek = function () {
+          var bad = q('.u-wbad');
+          if (varianOk(it.warna)) { note(bad); return; }
+          var sr = saranVarian(it.warna);
+          note(bad, 'err', '<b>Varian \u201c' + esc(normV(it.warna)) + '\u201d tidak ada di database.</b> ' + (sr.length ? 'Maksudnya:' : 'Pilih dari daftar varian.') +
+            (sr.length ? '<div class="row" style="margin-top:8px;flex-wrap:wrap">' + sr.map(function (v) { return '<button type="button" class="btn btn-o" style="min-height:40px;font-size:13px">' + esc(v) + '</button>'; }).join('') + '</div>' : ''));
+          bad.querySelectorAll('button').forEach(function (b) { b.onclick = function () { it.warna = b.textContent; q('.u-warna').value = it.warna; note(bad); }; });
+        };
+        q('.u-warna').oninput = function () { it.warna = this.value.toUpperCase(); note(q('.u-wbad')); };
+        q('.u-warna').onblur = cek;
+        cek();
+      });
+      $('u-batal').onclick = function () { sh.hidden = true; };
+      $('u-simpan').onclick = simpan;
+    };
+    var simpan = function () {
+      var miss = [];
+      if (!U.eks) miss.push('ekspedisi');
+      U.items.forEach(function (it, i) {
+        var no = U.items.length > 1 ? ' produk ' + (i + 1) : '';
+        if (!String(it.mobil).trim()) miss.push('tipe' + no);
+        if (tgr && !it.cover) miss.push('jenis cover' + no);
+        if (!tgr && !String(it.warna).trim()) miss.push('varian warna' + no);
+        else if (!tgr && !varianOk(it.warna)) miss.push('varian warna' + no + ' belum benar');
+      });
+      if (miss.length) { note($('u-msg'), 'err', 'Lengkapi dulu: ' + esc(miss.join(', ')) + '.'); return; }
+      var btn = $('u-simpan'); btn.disabled = true; btn.textContent = 'Menyimpan\u2026'; note($('u-msg'));
+      api({ action: 'ubahLog', tab: p.tab, baris: p.baris, resi: p.resi, pesanan: p.pesanan, kodeToko: U.kode, ekspedisi: U.eks,
+        items: U.items.map(function (it) {
+          var x = { jenis: it.jenis, mobil: String(it.mobil).trim().toUpperCase(), warna: tgr ? (it.cover.indexOf('Plastik') === 0 ? it.cover + ' Mikron' : it.cover) : normV(it.warna), qty: it.qty };
+          if (tgr) { x.nama = namaBarang({ cover: it.cover, tipe: x.mobil }); x.bahan = it.cover === 'Plastik 40' ? '40 Mikron' : ''; }
+          return x;
+        }) }).then(function () {
+        sh.hidden = true; toast('\u2705 Catatan diubah'); rwMuat = false; muatRiwayat();
+      }).catch(function (e) { btn.disabled = false; btn.textContent = 'Simpan perubahan'; note($('u-msg'), 'err', 'Gagal: ' + esc(e.message)); });
+    };
+    gambar(); sh.hidden = false;
   }
 
   $('btn-reload-db').onclick = function () {
