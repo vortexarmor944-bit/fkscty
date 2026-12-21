@@ -219,6 +219,9 @@ html.dark .adm-row.ubah,html.dark .by-row.warn,html.dark .adm-ubah{background:rg
 html.dark .adm-row.ok{background:rgba(70,200,150,.12)!important}
 html.dark .pill.st-wait{background:rgba(255,255,255,.08);color:var(--mut)}
 html.dark .btn-p:disabled{background:rgba(255,255,255,.1)!important;color:var(--mut);box-shadow:none}
+html.dark .seg button.on,html.dark .opts button.on{background:rgba(70,200,150,.28)!important;border:2px solid #7FD8B3!important;color:#fff!important;box-shadow:0 0 0 1px rgba(127,216,179,.25),0 6px 18px rgba(14,107,82,.35)}
+html.dark body.tgr .seg button.on,html.dark body.tgr .opts button.on{background:rgba(90,150,235,.3)!important;border-color:#9CC4F5!important}
+html.dark .seg button:not(.on){color:var(--mut)!important}
 html.dark .tag.red,html.dark .item-x{background:rgba(230,80,70,.18);color:#F5A9A2}
 </style>
 </head>
@@ -769,7 +772,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-tema').onclick = function () { var t = document.documentElement.classList.contains('dark') ? 'terang' : 'gelap'; LS.set('resiwa.tema', t); pasangTema(t); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '4a832c2b27';
+  var APP_VERSION = '6ae783190f';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
