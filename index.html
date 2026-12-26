@@ -297,6 +297,9 @@ html.dark .tag.red,html.dark .item-x{background:rgba(230,80,70,.18);color:#F5A9A
       <h3 style="margin:0;font-size:15px">Riwayat semua HP</h3>
       <button class="btn btn-t" id="btn-reload-db" style="min-height:40px;font-size:13px">Muat ulang database</button>
     </div>
+    <div class="row" style="margin:8px 0 4px"><input id="cari-q" type="search" placeholder="Cari resi, no. pesanan, atau tipe" autocomplete="off" style="flex:1;min-width:0"><button class="btn btn-p" id="cari-go" type="button">Cari</button></div>
+    <div id="cari-msg" class="note" hidden></div>
+    <div class="hist" id="cari-hasil" hidden></div>
     <div class="hist" id="hist"></div>
     <div class="sub" style="text-align:center;margin-top:8px">ResiFlow by fkscty</div>
   </main>
@@ -772,7 +775,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   $('btn-tema').onclick = function () { var t = document.documentElement.classList.contains('dark') ? 'terang' : 'gelap'; LS.set('resiwa.tema', t); pasangTema(t); };
 
   /* ---------- perbarui aplikasi ---------- */
-  var APP_VERSION = '6ae783190f';
+  var APP_VERSION = 'b08b7c6b2a';
   function updateApp() {
     toast('Memperbarui aplikasi & database…');
     var done = function () { location.replace(location.pathname + '?v=' + Date.now()); };
@@ -856,11 +859,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       html += '<div class="hist-h"><b>' + g.label + '</b><span>' + hari.length + ' pesanan \u00b7 ' + pcs + ' pcs</span></div>';
       if (!hari.length) { html += '<div class="sub">' + (g.label === 'Hari ini' ? 'Belum ada pengiriman hari ini.' : 'Tidak ada pengiriman.') + '</div>'; return; }
       var tampil = rwBuka[g.label] ? hari : hari.slice(0, 10);
-      html += tampil.map(function (p) {
-        var isi = p.tipe.length > 1 ? p.tipe.length + ' produk' : (p.tipe[0] || '') + (p.varian[0] ? ' \u00b7 ' + p.varian[0] : '');
-        var bisa = p.tab && p.items && p.waktu.slice(0, 7) === String(RW.hariIni).slice(0, 7); // hanya bulan ini
-        return '<div class="it' + (bisa ? ' rw-ubah" role="button" tabindex="0" data-k="' + RW.pesanan.indexOf(p) : '') + '"><div><div class="t">' + esc((p.eks ? p.eks + ' \u00b7 ' : '') + (p.resi || p.pesanan)) + '</div><div class="s">' + esc(isi + ' \u00b7 ' + rwLabel(rwGrup(p.toko)) + (p.operator ? ' \u00b7 ' + p.operator : '')) + '</div></div><span style="display:flex;gap:8px;align-items:center"><span class="pill">\u2713 ' + esc(p.waktu.slice(11, 16).replace(':', '.')) + '</span>' + (bisa ? '<span aria-hidden="true" style="font-size:17px;color:var(--g)">\u270e</span>' : '') + '</span></div>';
-      }).join('');
+      html += tampil.map(function (p) { return rwItem(p, RW.hariIni, 'rw-ubah', 'data-k="' + RW.pesanan.indexOf(p) + '"', false); }).join('');
       if (hari.length > 10 && !rwBuka[g.label]) html += '<button type="button" class="btn btn-t rw-lagi" data-g="' + g.label + '" style="min-height:40px;font-size:13px">Tampilkan ' + (hari.length - 10) + ' lainnya</button>';
     });
     $('hist').innerHTML = html;
@@ -882,6 +881,39 @@ if (typeof module !== 'undefined') module.exports = Core;
     $('hist').querySelectorAll('.rw-lagi').forEach(function (b) { b.onclick = function () { rwBuka[b.dataset.g] = true; renderRiwayat(); }; });
     $('hist').querySelectorAll('.rw-ubah').forEach(function (el) { el.onclick = function () { bukaUbah(RW.pesanan[Number(el.dataset.k)]); }; });
   }
+  // satu baris riwayat / hasil cari; bisa diubah & dihapus hanya kalau bulan ini
+  function rwItem(p, hariIni, kelas, attr, tglJuga) {
+    var isi = p.tipe.length > 1 ? p.tipe.length + ' produk' : (p.tipe[0] || '') + (p.varian[0] ? ' \u00b7 ' + p.varian[0] : '');
+    var bisa = p.tab && p.items && p.waktu.slice(0, 7) === String(hariIni).slice(0, 7);
+    var jam = (tglJuga ? p.waktu.slice(8, 10) + '/' + p.waktu.slice(5, 7) + ' ' : '') + p.waktu.slice(11, 16).replace(':', '.');
+    return '<div class="it' + (bisa ? ' ' + kelas + '" role="button" tabindex="0" ' + attr : '"') + '><div><div class="t">' + esc((p.eks ? p.eks + ' \u00b7 ' : '') + (p.resi || p.pesanan)) + '</div><div class="s">' + esc(isi + ' \u00b7 ' + rwLabel(rwGrup(p.toko)) + (p.operator ? ' \u00b7 ' + p.operator : '')) + '</div></div><span style="display:flex;gap:8px;align-items:center"><span class="pill">\u2713 ' + esc(jam) + '</span>' + (bisa ? '<span aria-hidden="true" style="font-size:17px;color:var(--g)">\u270e</span>' : '') + '</span></div>';
+  }
+  /* ---------- cari pesanan (bulan ini) ---------- */
+  var CARI = null;
+  function cariPesanan() {
+    var q = $('cari-q').value.trim();
+    if (q.replace(/\s/g, '').length < 3) { note($('cari-msg'), 'err', 'Ketik minimal 3 huruf/angka.'); return; }
+    var btn = $('cari-go'); btn.disabled = true; btn.textContent = 'Mencari\u2026'; note($('cari-msg'));
+    api({ action: 'cariPesanan', q: q }).then(function (j) { CARI = j; renderCari(); })
+      .catch(function (e) { note($('cari-msg'), 'err', 'Gagal mencari: ' + esc(e.message)); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Cari'; });
+  }
+  function renderCari() {
+    var box = $('cari-hasil');
+    if (!CARI) { box.hidden = true; note($('cari-msg')); return; }
+    var tgr = SUP === 'tangerang';
+    var list = CARI.pesanan.filter(function (p) { return (['Maxguard', 'Gllazio'].indexOf(String(p.toko).split(' - ')[0].trim()) >= 0) === tgr; });
+    note($('cari-msg'), list.length ? 'ok' : 'err', (list.length ? list.length + ' pesanan ditemukan' : 'Tidak ada pesanan yang cocok') + ' (bulan ini' + (tgr ? ', Tangerang' : ', Bandung') + ').' +
+      (CARI.jumlah > 30 ? ' Hanya 30 terbaru, ketik lebih lengkap.' : '') + ' <button type="button" class="btn btn-t" id="cari-tutup" style="min-height:32px;display:inline-flex;padding:0 8px">Tutup</button>');
+    $('cari-tutup').onclick = function () { CARI = null; $('cari-q').value = ''; renderCari(); };
+    box.innerHTML = list.map(function (p) { return rwItem(p, CARI.hariIni, 'rw-cari', 'data-c="' + CARI.pesanan.indexOf(p) + '"', true); }).join('');
+    box.hidden = !list.length;
+    box.querySelectorAll('.rw-cari').forEach(function (el) { el.onclick = function () { bukaUbah(CARI.pesanan[Number(el.dataset.c)]); }; });
+  }
+  $('cari-go').onclick = cariPesanan;
+  $('cari-q').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); cariPesanan(); } };
+  $('cari-q').oninput = function () { if (!this.value.trim() && CARI) { CARI = null; renderCari(); } };
+  function setelahUbah() { rwMuat = false; muatRiwayat(); if (CARI) cariPesanan(); }
   /* ---------- ubah catatan dari riwayat (bulan ini) ---------- */
   var COVER_TGR = ['Plastik 40', 'Plastik 80', 'Polyester', '3 Lapis', '4 Lapis'];
   function bukaUbah(p) {
@@ -911,7 +943,9 @@ if (typeof module !== 'undefined') module.exports = Core;
         }).join('') +
         '<div class="sub">' + (tgr ? 'Spreadsheet supplier ikut dibenarkan. Harga tetap dari supplier.' : 'Harga beli dihitung ulang otomatis. Pesan WA tidak dikirim ulang.') + '</div>' +
         '<div id="u-msg" class="note" hidden></div>' +
-        '<button type="button" class="btn btn-p" id="u-simpan">Simpan perubahan</button><button type="button" class="btn btn-t" id="u-batal">Batal</button></div>';
+        '<button type="button" class="btn btn-p" id="u-simpan">Simpan perubahan</button>' +
+        '<button type="button" class="btn btn-o" id="u-hapus" style="color:var(--red);border-color:var(--red)">\ud83d\uddd1 Hapus, pesanan batal</button>' +
+        '<button type="button" class="btn btn-t" id="u-batal">Batal</button></div>';
       sh.querySelectorAll('#u-kode button').forEach(function (b) { b.onclick = function () { U.kode = b.dataset.v; gambar(); }; });
       $('u-eks').onchange = function () { U.eks = this.value; };
       sh.querySelectorAll('.item').forEach(function (el) {
@@ -936,6 +970,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       });
       $('u-batal').onclick = function () { sh.hidden = true; };
       $('u-simpan').onclick = simpan;
+      $('u-hapus').onclick = hapus;
     };
     var simpan = function () {
       var miss = [];
@@ -955,8 +990,18 @@ if (typeof module !== 'undefined') module.exports = Core;
           if (tgr) { x.nama = namaBarang({ cover: it.cover, tipe: x.mobil }); x.bahan = it.cover === 'Plastik 40' ? '40 Mikron' : ''; }
           return x;
         }) }).then(function () {
-        sh.hidden = true; toast('\u2705 Catatan diubah'); rwMuat = false; muatRiwayat();
+        sh.hidden = true; toast('\u2705 Catatan diubah'); setelahUbah();
       }).catch(function (e) { btn.disabled = false; btn.textContent = 'Simpan perubahan'; note($('u-msg'), 'err', 'Gagal: ' + esc(e.message)); });
+    };
+    var hapus = function () {
+      var no = p.resi || p.pesanan;
+      if (!window.confirm('Hapus pesanan ' + no + '?\n\nBaris di laporan dan riwayat dihapus' + (tgr ? ', baris di spreadsheet supplier dan PDF resinya juga' : '') + '. Tidak bisa dibatalkan.')) return;
+      var btn = $('u-hapus'); btn.disabled = true; btn.textContent = 'Menghapus\u2026'; note($('u-msg'));
+      api({ action: 'hapusPesanan', tab: p.tab, baris: p.baris, resi: p.resi, pesanan: p.pesanan }).then(function () {
+        LS.set('resiwa.hist', histBersih().filter(function (x) { return String(x.t || '').slice(-no.length) !== no; }));
+        sh.hidden = true; toast('\ud83d\uddd1 Pesanan ' + no + ' dihapus'); setelahUbah();
+        if (tgr && typeof muatTgrAntre === 'function') muatTgrAntre();
+      }).catch(function (e) { btn.disabled = false; btn.textContent = '\ud83d\uddd1 Hapus, pesanan batal'; note($('u-msg'), 'err', 'Gagal menghapus: ' + esc(e.message)); });
     };
     gambar(); sh.hidden = false;
   }
@@ -2192,7 +2237,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (SUP === 'tangerang') { renderTgrAntre(); muatTgrAntre(); }
   }
   $('sup').querySelectorAll('button').forEach(function (b) {
-    b.onclick = function () { SUP = b.dataset.s; LS.set('resiwa.sup', SUP); tgrMode(); renderRiwayat(); };
+    b.onclick = function () { SUP = b.dataset.s; LS.set('resiwa.sup', SUP); tgrMode(); renderRiwayat(); renderCari(); };
   });
 
   // pdf-lib dimuat hanya saat dibutuhkan (cdnjs, cadangan jsdelivr)
