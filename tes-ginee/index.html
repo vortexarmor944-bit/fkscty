@@ -1507,14 +1507,14 @@ var Core = (function () {
   $('n-suara').querySelectorAll('button').forEach(function (b) { b.onclick = function () { NT.suara = b.dataset.s; simpanNotif(); bukaSuara(); bunyi(); }; });
   $('n-getar').onclick = function () { NT.getar = !NT.getar; simpanNotif(); if (NT.getar) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} } };
   $('n-menit').querySelectorAll('button').forEach(function (b) { b.onclick = function () { NT.menit = +b.dataset.m; simpanNotif(); jadwalCek(); toast('Pesanan dicek tiap ' + NT.menit + ' menit', true); }; });
-  $('n-tes').onclick = function () { bukaSuara(); bunyi(); toast('Contoh: 1 pesanan instant/sameday baru!'); notifHP('Contoh: 1 pesanan instant/sameday baru!', '• AVANZA · HITAM · TX', 'tes'); };
+  $('n-tes').onclick = function () { bukaSuara(); bunyi(); toast('Contoh: 1 pesanan instant/sameday baru!'); notifHP('Contoh: 1 pesanan instant/sameday baru!', '• AVANZA · HITAM · TX', 'tes', true); };
   $('n-hp').onclick = function () {
     var iz = izinHP();
     if (iz === 'tidak' || iz === 'denied') { renderHP(); toast(iz === 'denied' ? 'Izin ditolak, ubah di pengaturan browser' : 'Belum didukung di sini'); return; }
     if (NT.hp && iz === 'granted') { NT.hp = false; simpanNotif(); renderHP(); return; }
     (iz === 'granted' ? Promise.resolve('granted') : Notification.requestPermission()).then(function (h) {
       NT.hp = h === 'granted'; simpanNotif(); renderHP();
-      if (NT.hp) notifHP('Notifikasi ResiFlow Tes aktif', 'Pesanan baru, instant/sameday, retur, dan pengiriman berhasil akan muncul di sini.', 'tes');
+      if (NT.hp) notifHP('Notifikasi ResiFlow Tes aktif', 'Pesanan baru, instant/sameday, retur, dan pengiriman berhasil akan muncul di sini.', 'tes', true);
     });
   };
   renderNotif(); renderHP();
@@ -1523,8 +1523,9 @@ var Core = (function () {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () {});
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   function izinHP() { return 'Notification' in window ? Notification.permission : 'tidak'; }
-  function notifHP(judul, isi, tag) {
+  function notifHP(judul, isi, tag, paksa) {
     if (!NT.hp || izinHP() !== 'granted') return;
+    if (!paksa && document.visibilityState === 'visible') return;   // web sedang dibuka: cukup suara pilihan + pesan di layar, tanpa bunyi dobel
     var o = { body: isi || '', icon: '../icon-192.png', badge: '../icon-192.png', tag: tag || 'resiflow', renotify: true, vibrate: NT.getar ? [220, 120, 220] : [], silent: NT.suara === 'mati' };
     var p = swReg ? Promise.resolve(swReg) : ('serviceWorker' in navigator ? navigator.serviceWorker.ready : Promise.reject());
     p.then(function (r) { return r.showNotification(judul, o); }).catch(function () { try { new Notification(judul, o); } catch (e) {} });
@@ -1547,7 +1548,7 @@ var Core = (function () {
     $('n-hp').classList.toggle('on', !!NT.hp && iz === 'granted'); $('n-hp').setAttribute('aria-checked', NT.hp && iz === 'granted' ? 'true' : 'false');
     el.innerHTML = iz === 'tidak' ? (IOS && !STANDALONE ? 'Di iPhone: ketuk <b>Bagikan</b> → <b>Tambahkan ke Layar Utama</b>, lalu buka web tes dari ikon itu (minimal iOS 16.4).' : 'Browser ini tidak mendukung notifikasi.')
       : iz === 'denied' ? 'Izin notifikasi ditolak. Buka pengaturan situs di browser → Notifikasi → Izinkan.'
-      : NT.hp && iz === 'granted' ? 'Aktif. Muncul selama web tes masih terbuka atau di latar.' : 'Ketuk untuk mengizinkan notifikasi di bar HP.';
+      : NT.hp && iz === 'granted' ? 'Aktif. Muncul saat web tes di latar (pindah aplikasi). Saat web dibuka, cukup suara pilihan di atas.' : 'Ketuk untuk mengizinkan notifikasi di bar HP.';
   }
   function cekInstanBaru() {
     cekSemuaBaru();
@@ -1569,7 +1570,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'e49183540c';
+  var APP_VERSION = '7b3d978465';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
