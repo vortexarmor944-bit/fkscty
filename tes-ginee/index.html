@@ -516,6 +516,32 @@ html.dark .aic-r i.ai{color:var(--g6)}
 .dock .ghost{background:rgba(14,46,35,.55);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:#BFF5D9;border:1px solid rgba(255,255,255,.14)}
 html.dark .dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,102,.85),rgba(14,59,45,.85))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dock .cta:not(.done){background:linear-gradient(180deg,#2E8F66,#0E3B2D)}.dock .ghost{background:#14513D}}
+/* ===== Kilau tombol + bar jam jemput di atas tombol bawah ===== */
+.dock{flex-wrap:wrap}
+.dock .cta{position:relative;overflow:hidden}
+.dock .cta:not(.done)::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.32),transparent);transform:skewX(-18deg);animation:kilauTombol 4s ease-in-out infinite;pointer-events:none}
+@keyframes kilauTombol{0%,72%{left:-60%}100%{left:130%}}
+.slotbar{position:relative;flex:1 0 100%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 24px -16px rgba(16,35,27,.5);color:#14513D;animation:slotNaik .45s var(--ease) both}
+html.dark .slotbar{background:rgba(30,40,36,.5);border-color:rgba(255,255,255,.14);color:#BFF5D9}
+.slotbar[hidden]{display:none!important}
+.slotbar .st{flex:1;min-width:0;display:flex;flex-direction:column}
+.slotbar small{font-size:11.5px;font-weight:600;color:var(--mut)}
+.slotbar small i{font-style:normal}
+.slotbar.manual small i{color:#B26A00;font-weight:700}
+.slotbar b{font-size:15.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slotbar .chg{display:flex;align-items:center;gap:2px;font-size:13px;font-weight:700;padding:7px 10px;border-radius:12px;background:rgba(20,81,61,.1)}
+html.dark .slotbar .chg{background:rgba(191,245,217,.12)}
+.slotbar .chg .i{width:16px;height:16px}
+.slotbar select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.slotbar:active{transform:scale(.98)}
+.slotbar.flip b{animation:jamGanti .45s var(--ease)}
+.slotbar.flip{animation:slotDenyut .5s var(--ease)}
+@keyframes slotNaik{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes jamGanti{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes slotDenyut{40%{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 4px rgba(46,143,102,.25)}}
+@media (prefers-reduced-motion:reduce){.dock .cta::after,.slotbar,.slotbar.flip,.slotbar.flip b{animation:none!important}}
+.slotbar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-detail{padding-bottom:200px}
 </style>
 </head>
 <body>
@@ -599,6 +625,7 @@ html.dark .dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,10
   <div class="block"><h4>Catatan di caption</h4><input class="field" id="d-cat" autocomplete="off" placeholder="Opsional"></div>
   <div class="block"><h4>Caption WhatsApp</h4><pre class="cap" id="d-cap"></pre></div>
   <div class="dock">
+    <label class="slotbar" id="d-slotbar" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg><span class="st"><small>Jam jemput · <i id="d-slot-src">otomatis</i></small><b id="d-slot-txt">–</b></span><span class="chg">Atur jam<svg class="i" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span><select id="d-jam" aria-label="Pilih jam jemput"></select></label>
     <button class="ghost" id="btn-copy" aria-label="Salin caption"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
     <button class="cta" id="btn-wa"><svg class="i wa" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.6-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></svg><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span id="wa-txt">Kirim ke grup supplier</span></button>
   </div>
@@ -1229,7 +1256,7 @@ var Core = (function () {
     d.classList.add('zoom'); setTimeout(function () { d.classList.remove('zoom'); }, 450);
   }
   function buka(x) {
-    P = x; P.blob = null;
+    P = x; P.blob = null; $('d-slotbar').hidden = true;
     $('d-title').textContent = judulX(x);
     $('d-sub').textContent = x.o.toko + ' · ' + x.plat;
     $('d-pes').textContent = x.o.pesanan || '—';
@@ -1251,25 +1278,26 @@ var Core = (function () {
     }).catch(function (e) { if (P === ini) $('d-label').innerHTML = '<div class="awb wait"><b>Label gagal dimuat</b><span>' + esc(e.message) + '</span></div>'; });
   }
   function tombolKirim() {
-    $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Pilih jam jemput, lalu tekan <b>Atur pengiriman</b> di bawah.</span><div class="slotbox" id="d-slot"><div class="sk s"></div></div></div>'
+    $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Atur jam jemput di bawah, lalu tekan <b>Atur pengiriman</b>.</span></div>'
       : '<div class="awb wait"><b>Resi belum keluar</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
     $('wa-txt').textContent = 'Atur pengiriman';
     if (P && P.instan) muatSlot(P);
   }
-  function muatSlot(x) {   // jam jemput instant/sameday: tampil langsung, pilihan awal otomatis, tombol "Atur jam" untuk mengganti
-    var tulis = function () {
-      if (P !== x || !$('d-slot')) return;
-      if (!x.jamList || !x.jamList.length) { $('d-slot').innerHTML = '<span>Ginee tidak memberi pilihan jam jemput.</span>'; return; }
+  function muatSlot(x) {   // jam jemput instant/sameday: bar kaca di atas tombol bawah, pilihan awal otomatis
+    var bar = $('d-slotbar');
+    var tulis = function (ganti) {
+      if (P !== x) return;
+      if (!x.jamList || !x.jamList.length) { bar.hidden = true; return; }
       if (!x.slot) x.slot = slotAwal(x.jamList);
-      $('d-slot').innerHTML = '<div class="slotnow"><span>Jam jemput</span><b>' + esc(x.slot ? x.slot.teks : '–') + '</b><em>' + (x.slotPilih ? 'dipilih manual' : luarJam() ? 'otomatis: di luar jam operasional' : 'otomatis: jam operasional') + '</em></div>' +
-        '<button class="ty" id="d-jam-btn" type="button">Atur jam</button>' +
-        '<select class="field" id="d-jam" hidden>' + x.jamList.map(function (s) { return '<option value="' + esc(s.id) + '"' + (x.slot && s.id === x.slot.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('') + '</select>';
-      $('d-jam-btn').onclick = function () { var s = $('d-jam'); s.hidden = false; s.focus(); try { s.showPicker && s.showPicker(); } catch (e) {} };
-      $('d-jam').onchange = function () { var id = this.value; x.slot = x.jamList.filter(function (s) { return s.id === id; })[0] || x.slot; x.slotPilih = true; tulis(); };
+      $('d-jam').innerHTML = x.jamList.map(function (s) { return '<option value="' + esc(s.id) + '"' + (x.slot && s.id === x.slot.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('');
+      $('d-slot-txt').textContent = x.slot ? x.slot.teks : '–';
+      $('d-slot-src').textContent = x.slotPilih ? 'dipilih manual' : luarJam() ? 'otomatis · luar jam kerja' : 'otomatis · jam kerja';
+      bar.hidden = false; bar.classList.toggle('manual', !!x.slotPilih);
+      if (ganti) { bar.classList.remove('flip'); void bar.offsetWidth; bar.classList.add('flip'); }
     };
+    $('d-jam').onchange = function () { var id = this.value; x.slot = x.jamList.filter(function (s) { return s.id === id; })[0] || x.slot; x.slotPilih = true; tulis(true); };
     if (x.jamList) return tulis();
-    api({ action: 'opsiKirim', orderId: x.o.orderId }).then(function (d) { x.jamList = d.jam || []; tulis(); })
-      .catch(function () { if (P === x && $('d-slot')) $('d-slot').innerHTML = '<span>Jam jemput gagal dimuat. Coba buka ulang pesanan.</span>'; });
+    api({ action: 'opsiKirim', orderId: x.o.orderId }).then(function (d) { x.jamList = d.jam || []; tulis(); }).catch(function () { if (P === x) bar.hidden = true; });
   }
   function renderDet() {
     var toko = db ? db.toko.filter(function (t) { return TGR.indexOf(String(t.kode).toUpperCase()) < 0; }) : [];
@@ -1826,7 +1854,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '71a0066808';
+  var APP_VERSION = '17eb30562d';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
