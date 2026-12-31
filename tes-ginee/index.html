@@ -608,7 +608,7 @@ html.dark .osort{color:var(--g6)}
     <div class="stats">
       <button class="st inst" data-f="instan" id="st-instan"><b class="num" id="b-instan">–</b><span>Instant / Sameday</span></button>
       <button class="st" data-f="siap"><b class="num" id="b-siap">–</b><span>Siap kirim</span></button>
-      <button class="st" data-f="belum"><b class="num" id="b-belum">–</b><span>Resi belum keluar</span></button>
+      <button class="st" data-f="belum"><b class="num" id="b-belum">–</b><span>Resi belum diatur</span></button>
       <button class="st" data-f="terkirim"><b class="num" id="b-kirim">–</b><span>Terkirim</span></button>
       <button class="st alert" data-f="cek"><b class="num" id="b-cek">–</b><span>Perlu dicek</span></button>
     </div>
@@ -1168,7 +1168,7 @@ var Core = (function () {
   function pill(x) {
     var s = status(x);
     if (s === 'cek') return '<span class="pill warn">' + (kurang(x) ? 'Isian kosong' : aiRagu(x) ? 'AI ragu' : 'Ada catatan') + '</span>';
-    if (s === 'belum') return '<span class="pill plain">Resi belum keluar</span>';
+    if (s === 'belum') return '<span class="pill plain">Resi belum diatur</span>';
     return '<span class="pill">Siap kirim</span>';
   }
   function judulX(x) {
@@ -1181,7 +1181,7 @@ var Core = (function () {
   }
   function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + ikon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>') + 'Masuk ' + esc(jam(x.o.dibuat)) + '</div>' : ''; }
   function renderOrders() {
-    $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum keluar', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
+    $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum diatur', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
     var l = semua.filter(function (x) {
       var s = status(x);
       var okStat = fStat === 'semua' || (fStat === 'instan' ? !!x.instan : !x.instan && s === fStat);
@@ -1249,7 +1249,9 @@ var Core = (function () {
     }).catch(function (e) { msg($('l-msg'), 'err', esc(e.message)); });
   }
   document.querySelectorAll('.banner .st').forEach(function (b) {
-    b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; } fStat = b.dataset.f; renderBanner(); renderOrders(); };
+    b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; }
+      if (b.dataset.f === 'belum' || b.dataset.f === 'siap') { fStat = 'semua'; oTab = b.dataset.f === 'belum' ? 0 : 1; renderBanner(); renderOrders(); $('orders').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      fStat = b.dataset.f; renderBanner(); renderOrders(); };
   });
   $('see-all').onclick = function (e) { e.preventDefault(); fStat = 'semua'; fToko = 'semua'; render(); };
   // ada instant/sameday saat pertama dibuka → langsung tampilkan
@@ -1319,7 +1321,7 @@ var Core = (function () {
   }
   function tombolKirim() {
     $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Atur jam jemput di bawah, lalu tekan <b>Atur pengiriman</b>.</span></div>'
-      : '<div class="awb wait"><b>Resi belum keluar</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
+      : '<div class="awb wait"><b>Resi belum diatur</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
     $('wa-txt').textContent = 'Atur pengiriman';
     if (P && P.instan) muatSlot(P);
   }
@@ -1894,7 +1896,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '519a73946b';
+  var APP_VERSION = '57455f307c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
