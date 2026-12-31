@@ -595,6 +595,10 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 #cats.memuat .ct{color:transparent!important;background:var(--g1);border-radius:6px;position:relative;overflow:hidden}
 #cats.memuat .cat.on .ct{background:rgba(255,255,255,.16)}
 #cats.memuat .ct::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:skKilau 1.3s infinite}
+.skr{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.skr:last-child{border-bottom:0}
+.skn{color:transparent!important;background:rgba(255,255,255,.16);border-radius:8px;position:relative;overflow:hidden;display:inline-block;min-width:60px}
+.skn::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:skKilau 1.3s infinite}
 </style>
 </head>
 <body>
@@ -960,6 +964,7 @@ var Core = (function () {
   function msg(el, cls, html) { if (!html) { el.hidden = true; return; } el.className = 'msg ' + cls; el.innerHTML = html; el.hidden = false; }
   function titik() { return '<span class="ldots" aria-hidden="true"><i></i><i></i><i></i></span>'; }
   function skKartu(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="skc" aria-hidden="true"><div class="skb skt"></div><div class="skw"><div class="skb" style="width:68%;height:14px"></div><div class="skb" style="width:88%;height:11px"></div><div class="skb skp"></div></div></div>'; return h; }
+  function skBaris(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="skr" aria-hidden="true"><div class="skb" style="width:22px;height:22px;border-radius:7px;flex:none"></div><div class="skw"><div class="skb" style="width:60%;height:13px"></div><div class="skb" style="width:40%;height:10px"></div></div><div class="skb" style="width:54px;height:16px;flex:none"></div></div>'; return h; }
   function b64Bytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function jam(s) { var d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(':', '.'); }
   function jamTgl(s) { var d = new Date(s); if (isNaN(d)) return ''; var z = function (n) { return (n < 10 ? '0' : '') + n; }; return z(d.getHours()) + '.' + z(d.getMinutes()) + ' · ' + d.getDate() + ' ' + d.toLocaleString('id-ID', { month: 'short' }); }
@@ -1769,13 +1774,13 @@ var Core = (function () {
   function byK(n) { return (n / 1000).toLocaleString('id-ID') + 'k'; }
   function byFmt(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + ' · ' + m[4] + '.' + m[5] : '–'; }
   function muatKal() {
-    msg($('k-msg'), 'info', 'Memuat pesanan…');
+    msg($('k-msg'), 'info', 'Memuat pesanan' + titik()); $('k-list').innerHTML = skBaris(5); $('k-sum').classList.add('skn');
     return rf({ action: 'rekapBayar', dari: '', sampai: '' }).then(function (j) {
       j.pesanan = (j.pesanan || []).filter(function (p) { return TGR.indexOf(rwGrup(p.toko)) < 0; });
       BY = j; byOn = {}; j.pesanan.forEach(function (p, i) { byOn[i] = true; });
       $('k-dari').textContent = byFmt(j.dari); $('k-sampai').textContent = byFmt(j.sampai);
-      msg($('k-msg')); renderKal();
-    }).catch(function (e) { msg($('k-msg'), 'err', esc(e.message)); });
+      $('k-sum').classList.remove('skn'); msg($('k-msg')); renderKal();
+    }).catch(function (e) { $('k-sum').classList.remove('skn'); $('k-list').innerHTML = ''; msg($('k-msg'), 'err', esc(e.message)); });
   }
   function byHitung() {
     var total = 0, pcs = 0, baris = [], kurang = 0;
@@ -1979,7 +1984,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'd4be1206e5';
+  var APP_VERSION = '3f18ff54a2';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
