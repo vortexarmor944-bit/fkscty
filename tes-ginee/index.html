@@ -1362,7 +1362,7 @@ var Core = (function () {
   }
   function ambilLabel() {
     var ini = P;
-    $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><div class="sk s"></div><span>Mengambil label resi dari Ginee…</span></div>';
+    $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><div class="sk s"></div><span>Memuat resi…</span></div>';
     api({ action: 'label', orderId: ini.o.orderId }).then(function (d) {
       return gambarLabel(d.pdf).then(function (blob) {
         if (P !== ini) return;
@@ -1684,7 +1684,7 @@ var Core = (function () {
   $('ai-mulai').onclick = function () {
     var h = AIC.h, btn = $('ai-mulai'), daftar, idx = {};
     btn.disabled = true; $('ai-hasil').hidden = true; aiProg(0.05);
-    msg($('ai-msg'), 'info', 'Mengambil pesanan ' + (h === 1 ? 'hari ini' : h + ' hari') + ' dari Ginee…');
+    msg($('ai-msg'), 'info', 'Memuat pesanan…');
     Promise.all([api({ action: 'pesanan', hari: h, semua: true }), rf({ action: 'laporanRentang', hari: h })]).then(function (res) {
       res[1].baris.forEach(function (r) { if (r.resi) idx['R' + r.resi.toUpperCase().trim()] = r; if (r.pesanan) idx['P' + r.pesanan.toUpperCase().trim()] = r; });
       daftar = res[0].pesanan.map(siapkan).filter(function (x) { return !x.instan; }).map(function (x) {
@@ -1948,7 +1948,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '3093d32c1c';
+  var APP_VERSION = '694cf99b6e';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
