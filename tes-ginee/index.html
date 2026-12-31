@@ -564,7 +564,7 @@ var Core = (function () {
     note($('d-msg'));
     renderDet();
     show('s-det');
-    if (!o.resi) { $('d-label').innerHTML = '<div class="note warn">Resi belum keluar. Atur pengiriman (tanpa pickup) dulu, lalu muat ulang.</div>'; return; }
+    if (!o.resi) { tombolKirim(o); return; }
     $('d-label').innerHTML = '<div class="sub" style="padding:24px">Mengambil label resi dari Ginee…</div>';
     var ini = P;
     api({ action: 'label', orderId: o.orderId }).then(function (d) {
@@ -576,6 +576,41 @@ var Core = (function () {
     }).catch(function (e) {
       if (P !== ini) return;
       $('d-label').innerHTML = '<div class="note err">Label gagal: ' + esc(e.message) + '</div>';
+    });
+  }
+  function tombolKirim(o) {
+    $('d-label').innerHTML = '<div class="note warn" style="margin:0 0 10px">Resi belum keluar.</div>' +
+      '<button type="button" class="btn btn-p" id="btn-atur">Atur pengiriman (Drop off)</button>';
+    $('btn-atur').onclick = function () { aturKirim(o); };
+  }
+  function aturKirim(o) {
+    var ini = P;
+    $('d-label').innerHTML = '<div class="sub" style="padding:24px">Mengambil pilihan kurir drop off…</div>';
+    api({ action: 'opsiKirim', orderId: o.orderId }).then(function (d) {
+      if (P !== ini) return;
+      if (d.resi) { toast('Resi sudah ada, memuat ulang…'); return segarkan(o); }
+      if (!d.kurir.length) throw new Error('Ginee tidak memberi pilihan kurir drop off untuk pesanan ini.');
+      var k = d.kurir.filter(function (x) { return o.kurir && x.nama === o.kurir; })[0] || d.kurir[0];
+      if (!confirm('Atur pengiriman DROP OFF sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
+        '\n\nPaket harus diantar sendiri ke ' + k.nama + '. Tidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim(o);
+      $('d-label').innerHTML = '<div class="sub" style="padding:24px">Mengatur pengiriman di ' + esc(o.toko) + '… (bisa sampai 30 detik)</div>';
+      return api({ action: 'aturKirim', orderId: o.orderId, kurirNama: k.nama, kurirId: k.id }).then(function (r) {
+        toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…');
+        return segarkan(o);
+      });
+    }).catch(function (e) {
+      if (P !== ini) return;
+      tombolKirim(o); note($('d-msg'), 'err', esc(e.message));
+    });
+  }
+  // Muat ulang daftar lalu buka lagi pesanan ini (resi baru biasanya keluar beberapa detik setelah diatur).
+  function segarkan(o, coba) {
+    coba = coba || 0;
+    return api({ action: 'pesanan', hari: fHari }).then(function (d) {
+      semua = d.pesanan; chipsFilter(); renderList();
+      var baru = semua.filter(function (x) { return x.orderId === o.orderId; })[0];
+      if (baru && !baru.resi && coba < 3) return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return segarkan(o, coba + 1); });
+      if (baru) buka(baru); else { show('s-list'); toast('Pesanan sudah tidak di daftar siap kirim. Cek di Ginee.'); }
     });
   }
   function renderDet() {
@@ -629,7 +664,6 @@ var Core = (function () {
   function mulai() { fillLists(); show('s-list'); muat(); }
   if (cfg && cfg.url) mulai(); else bukaSet();
 })();
-
 </script>
 </body>
 </html>
