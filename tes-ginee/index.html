@@ -266,6 +266,40 @@ html.dark .msg{color:var(--g6)}
 .mi span{display:block;font-size:12.5px;color:var(--mut)}
 .sec .sub{font-size:12.5px;color:var(--mut)}
 .banner p{max-width:64%}
+.instan{margin:0 0 16px;border-radius:24px;padding:12px;background:linear-gradient(160deg,#FFF4E3,#FFE6C7);border:1.5px solid #F6C27A;animation:rise .4s var(--ease) both}
+html.dark .instan{background:linear-gradient(160deg,#2D2111,#241A0D);border-color:#6B4A17}
+.ihd{display:flex;align-items:center;gap:8px;margin:0 2px 10px;color:#7A4300}
+html.dark .ihd{color:#F2BE6B}
+.ihd b{flex:1;font-size:15.5px}
+.ihd .num{font-size:12.5px;font-weight:700}
+.ibadge{width:28px;height:28px;border-radius:9px;background:#E07A00;color:#fff;display:grid;place-items:center;animation:pulse 1.6s ease-in-out infinite}
+.ibadge svg{width:17px;height:17px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(224,122,0,.18)}}
+.ilist{display:flex;flex-direction:column;gap:8px}
+.ic{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:9px;box-shadow:var(--sh);border:1.5px solid transparent;transition:transform .15s var(--ease)}
+.ic:active{transform:scale(.98)}
+.ic .thumb{width:58px;height:58px;border-radius:14px}
+.ic .thumb svg{width:20px;height:20px}
+.ic .body{flex:1;min-width:0}
+.ic .t{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic .v{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic .meta{margin-top:5px}
+.cnt{flex:none;text-align:right;min-width:78px}
+.cnt b{display:block;font-size:15px;color:var(--ink)}
+.cnt span{font-size:10.5px;color:var(--mut)}
+.ic.soon{border-color:#F6C27A}
+.ic.soon .cnt b{color:#B26A00}
+.ic.urgent{border-color:#E5534B;animation:blink 1.4s ease-in-out infinite}
+.ic.urgent .cnt b{color:var(--err)}
+@keyframes blink{50%{box-shadow:0 0 0 4px rgba(229,83,75,.18)}}
+.cd{margin-bottom:12px}
+.cdl{display:inline-block;padding:8px 12px;border-radius:12px;background:var(--g1);color:var(--g8);font-size:13.5px}
+.cdl.soon{background:var(--warnbg);color:var(--warn)}
+.cdl.urgent{background:var(--errbg);color:var(--err)}
+.maks{display:flex;gap:10px;align-items:center}
+.maks .field{width:110px;flex:none}
+@media (prefers-reduced-motion:reduce){.ibadge,.ic.urgent{animation:none}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -295,6 +329,10 @@ html.dark .msg{color:var(--g6)}
     <div style="flex:1"><div class="sub" id="h-tgl"></div><h1>Pesanan</h1></div>
     <button class="sq btn-tema" aria-label="Ganti mode terang/gelap"><svg class="i" viewBox="0 0 24 24"></svg></button>
   </div>
+  <div class="instan" id="instan" hidden>
+    <div class="ihd"><span class="ibadge"><svg class="i" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><b>Instant &amp; Sameday</b><span class="num" id="instan-n"></span></div>
+    <div class="ilist" id="instan-list"></div>
+  </div>
   <div class="banner">
     <svg class="cover" viewBox="0 0 200 120" aria-hidden="true"><path d="M18 84c6-18 20-30 40-36l26-18c10-7 22-10 34-10h22c14 0 26 6 34 17l10 14c8 2 14 9 14 18v15H18z" fill="#3FBF84" opacity=".35"/><path d="M26 86c6-16 18-27 36-32l24-17c9-6 20-9 31-9h20c13 0 24 5 31 15l9 13c7 2 12 8 12 16v14H26z" fill="#E9FBF2"/><path d="M60 54h110" stroke="#3FBF84" stroke-width="6"/><circle cx="62" cy="96" r="13" fill="#0E3B2D"/><circle cx="152" cy="96" r="13" fill="#0E3B2D"/></svg>
     <h2>Hari ini</h2>
@@ -320,7 +358,13 @@ html.dark .msg{color:var(--g6)}
   <div class="dhead"><h1 id="d-title"></h1><div class="sub" id="d-sub"></div></div>
   <div class="stage"><div class="labelcard" id="d-label"></div></div>
   <div class="msg" id="d-msg" hidden></div>
-  <div class="kv">
+  <div class="block" id="d-instan" hidden>
+    <div class="cd" id="d-cd"></div>
+    <h4>Layanan</h4><div class="types" id="d-lay"></div>
+    <div id="d-maks-wrap"><h4 style="margin-top:14px">Batas waktu kirim (MAKS)</h4>
+      <div class="maks"><input class="field num" id="d-maks" type="number" min="1" inputmode="numeric" aria-label="Batas waktu"><div class="types" id="d-sat"><button class="ty" data-s="menit">Menit</button><button class="ty" data-s="jam">Jam</button></div></div></div>
+  </div>
+  <div class="kv" id="d-kv">
     <div class="wide"><span>Resi</span><input class="up num" id="d-resi" autocomplete="off" aria-label="Kode resi"></div>
     <div><span>Jasa kirim</span><select id="d-eks" aria-label="Jasa kirim"></select></div>
     <div><span>No. pesanan</span><b class="num" id="d-pes"></b></div>
@@ -640,16 +684,42 @@ var Core = (function () {
       })
     };
     x.grup = (x.kodeToko || '?') + ' ' + x.plat;
+    x.instan = jenisInstan(o);
+    if (x.instan) {
+      x.layanan = layananDari(x); x.jenis = x.instan; x.pesanan = o.pesanan;
+      var m = sisaMenit(o); x.satuan = 'menit'; x.maks = m != null && m > 0 ? String(m) : '60';
+    }
     return x;
   }
+  /* ---------- instant & sameday ---------- */
+  var RX_INSTAN = /instan|same ?day|gosend|go-send|grab|kurir rekomendasi/i;
+  function jenisInstan(o) { var k = String(o.kurir || ''); return !RX_INSTAN.test(k) ? '' : /same ?day/i.test(k) ? 'sameday' : 'instant'; }
+  function layananDari(x) {   // cocokkan nama kurir Ginee ke daftar Layanan ResiFlow (tab Layanan)
+    var list = (db && db.layanan || []).filter(function (l) { return String(l.jenis).toLowerCase() === x.instan; });
+    var k = Core.norm(x.o.kurir), plat = x.plat === 'TikTok' ? /tiktok/i : /^spx|shopee/i;
+    var pas = list.filter(function (l) { return k.indexOf(Core.norm(l.nama)) > -1 || Core.norm(l.nama).indexOf(k) > -1; })[0] ||
+      list.filter(function (l) { return plat.test(l.nama); })[0];
+    return pas ? pas.nama : String(x.o.kurir || '').toUpperCase();
+  }
+  function sisaMenit(o) { var t = new Date(o.kirimSebelum).getTime(); return isNaN(t) ? null : Math.round((t - Date.now()) / 60000); }
+  function teksSisa(m) {
+    if (m == null) return 'Batas kirim tidak diketahui';
+    if (m <= 0) return 'Lewat batas ' + (-m >= 60 ? Math.floor(-m / 60) + 'j ' : '') + (-m % 60) + 'm';
+    return (m >= 60 ? Math.floor(m / 60) + 'j ' : '') + (m % 60) + 'm lagi';
+  }
+  function kelasSisa(m) { return m == null ? '' : m <= 30 ? ' urgent' : m <= 90 ? ' soon' : ''; }
+
   function kurang(x) { return !x.kodeToko || x.items.some(function (it) { return !String(it.mobil).trim() || !String(it.warna).trim(); }); }
-  function status(x) { if (!x.resi) return 'belum'; if (kurang(x) || x.catatan) return 'cek'; return 'siap'; }
+  function status(x) {
+    if (x.instan) return x.o.status === 'READY_TO_SHIP' ? (kurang(x) ? 'cek' : 'siap') : 'belum';
+    if (!x.resi) return 'belum'; if (kurang(x) || x.catatan) return 'cek'; return 'siap'; }
 
   /* ---------- beranda ---------- */
   function renderBanner() {
-    var siap = semua.filter(function (x) { return status(x) === 'siap'; }).length;
-    var cek = semua.filter(function (x) { return status(x) === 'cek'; }).length;
-    var belum = semua.filter(function (x) { return status(x) === 'belum'; }).length;
+    var biasa = semua.filter(function (x) { return !x.instan; });
+    var siap = biasa.filter(function (x) { return status(x) === 'siap'; }).length;
+    var cek = biasa.filter(function (x) { return status(x) === 'cek'; }).length;
+    var belum = biasa.filter(function (x) { return status(x) === 'belum'; }).length;
     $('b-siap').textContent = siap; $('b-cek').textContent = cek;
     $('b-kirim').textContent = RW ? rwHari(RW.hariIni).length : '–';
     var toko = {}; semua.forEach(function (x) { toko[x.o.toko] = 1; });
@@ -690,6 +760,7 @@ var Core = (function () {
   function renderOrders() {
     $('sec-title').textContent = fStat === 'cek' ? 'Perlu dicek dulu' : fStat === 'semua' ? 'Semua pesanan' : 'Siap dikirim ke supplier';
     var l = semua.filter(function (x) {
+      if (x.instan) return false;
       var s = status(x);
       return (fToko === 'semua' || x.grup === fToko) && (fStat === 'semua' || (fStat === 'siap' ? s !== 'cek' : s === fStat));
     });
@@ -701,11 +772,33 @@ var Core = (function () {
     }).join('') : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
     $('orders').querySelectorAll('.oc').forEach(function (b) { b.onclick = function () { buka(semua[+b.dataset.i]); }; });
   }
-  function render() { renderBanner(); renderCats(); renderOrders(); }
+  function renderInstan() {
+    var l = semua.filter(function (x) { return x.instan; }).sort(function (a, b) { return (sisaMenit(a.o) || 9e9) - (sisaMenit(b.o) || 9e9); });
+    $('instan').hidden = !l.length;
+    $('instan-n').textContent = l.length + ' pesanan';
+    $('instan-list').innerHTML = l.map(function (x) {
+      var m = sisaMenit(x.o), s = status(x);
+      return '<button class="ic' + kelasSisa(m) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
+        '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' +
+        '<div class="meta"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span></div></div>' +
+        '<div class="cnt"><b class="num" data-cd="' + x.o.orderId + '">' + esc(teksSisa(m)) + '</b><span>batas kirim</span></div></button>';
+    }).join('');
+    $('instan-list').querySelectorAll('.ic').forEach(function (b) { b.onclick = function () { buka(semua[+b.dataset.i]); }; });
+  }
+  // hitung mundur berjalan (tiap 30 detik)
+  setInterval(function () {
+    document.querySelectorAll('[data-cd]').forEach(function (el) {
+      var x = semua.filter(function (y) { return y.o.orderId === el.dataset.cd; })[0]; if (!x) return;
+      var m = sisaMenit(x.o); el.textContent = teksSisa(m);
+      var c = el.closest('.ic'); if (c) c.className = 'ic' + kelasSisa(m);
+    });
+    if (P && P.instan) $('d-cd').innerHTML = cdDetail(P);
+  }, 30000);
+  function render() { renderInstan(); renderBanner(); renderCats(); renderOrders(); }
   function muat() {
     msg($('l-msg'), 'info', 'Mengambil pesanan dari Ginee…');
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
-      semua = d.pesanan.map(siapkan); msg($('l-msg'));
+      semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0);
       if (!db) msg($('l-msg'), 'warn', 'Database ResiFlow belum dimuat — isi URL &amp; PIN ResiFlow di Lainnya › Pengaturan.');
       render();
     }).catch(function (e) { msg($('l-msg'), 'err', esc(e.message)); });
@@ -746,6 +839,7 @@ var Core = (function () {
     $('d-pes').textContent = x.o.pesanan || '—';
     msg($('d-msg'));
     renderDet(); go('v-detail');
+    if (x.instan) { if (x.o.status !== 'READY_TO_SHIP') tombolKirim(); else if (x.resi) ambilLabel(); else $('d-label').innerHTML = '<div class="awb wait"><b>' + esc(x.layanan) + '</b><span>Instant/sameday: pakai No. pesanan, tanpa label resi.</span></div>'; return; }
     if (!x.resi) { tombolKirim(); return; }
     ambilLabel();
   }
@@ -761,7 +855,8 @@ var Core = (function () {
     }).catch(function (e) { if (P === ini) $('d-label').innerHTML = '<div class="awb wait"><b>Label gagal dimuat</b><span>' + esc(e.message) + '</span></div>'; });
   }
   function tombolKirim() {
-    $('d-label').innerHTML = '<div class="awb wait"><b>Resi belum keluar</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
+    $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Tekan <b>Atur pengiriman</b> di bawah untuk memesan driver ' + esc(P.layanan) + ' lewat Ginee.</span></div>'
+      : '<div class="awb wait"><b>Resi belum keluar</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
     $('wa-txt').textContent = 'Atur pengiriman';
   }
   function renderDet() {
@@ -785,17 +880,32 @@ var Core = (function () {
     $('d-items').querySelectorAll('input').forEach(function (inp) {
       inp.oninput = function () { P.items[+inp.dataset.i][inp.dataset.f] = inp.value; cap(); };
     });
+    $('d-instan').hidden = !P.instan; $('d-kv').hidden = !!P.instan;
+    if (P.instan) {
+      $('d-cd').innerHTML = cdDetail(P);
+      var lay = (db && db.layanan || []).filter(function (l) { return String(l.jenis).toLowerCase() === P.instan; }).map(function (l) { return l.nama; });
+      if (lay.indexOf(P.layanan) < 0) lay.unshift(P.layanan);
+      $('d-lay').innerHTML = lay.map(function (n) { return '<button class="ty' + (n === P.layanan ? ' on' : '') + '">' + esc(n) + '</button>'; }).join('');
+      $('d-lay').querySelectorAll('.ty').forEach(function (b, i) { b.onclick = function () { P.layanan = lay[i]; renderDet(); }; });
+      $('d-maks-wrap').hidden = P.instan !== 'instant';
+      $('d-maks').value = P.maks || '';
+      $('d-sat').querySelectorAll('.ty').forEach(function (b) { b.classList.toggle('on', b.dataset.s === P.satuan); b.onclick = function () { P.satuan = b.dataset.s; renderDet(); }; });
+    }
     $('btn-wa').classList.remove('done');
-    $('wa-txt').textContent = P.resi ? 'Kirim ke grup supplier' : 'Atur pengiriman';
+    $('wa-txt').textContent = siapKirimWA(P) ? 'Kirim ke grup supplier' : 'Atur pengiriman';
     cap();
   }
   ['d-eks', 'd-resi', 'd-cat'].forEach(function (id) {
     $(id).oninput = $(id).onchange = function () { P.ekspedisi = $('d-eks').value; P.resi = $('d-resi').value.trim(); P.catatan = $('d-cat').value; cap(); };
   });
-  function cap() { $('d-cap').textContent = Core.captionResi(P); }
+  function siapKirimWA(x) { return x.instan ? x.o.status === 'READY_TO_SHIP' : !!x.resi; }
+  function cdDetail(x) { var m = sisaMenit(x.o); return '<span class="cdl' + kelasSisa(m) + '"><b class="num">' + esc(teksSisa(m)) + '</b> sebelum batas kirim' + (x.o.kirimSebelum ? ' (' + esc(jam(x.o.kirimSebelum)) + ')' : '') + '</span>'; }
+  function captionX(x) { return x.instan ? Core.captionManual(x) : Core.captionResi(x); }
+  $('d-maks').oninput = function () { P.maks = this.value; cap(); };
+  function cap() { $('d-cap').textContent = captionX(P); }
   $('btn-back').onclick = function () { P = null; go('v-home', true); renderOrders(); };
   $('btn-copy').onclick = function () {
-    var t = Core.captionResi(P);
+    var t = captionX(P);
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Caption disalin'); }, function () { toast('Tidak bisa menyalin otomatis'); });
   };
   function berkas() { return P.blob ? [new File([P.blob], 'resi-' + String(P.resi).trim().toUpperCase() + '.jpg', { type: 'image/jpeg' })] : null; }
@@ -805,9 +915,10 @@ var Core = (function () {
     else toast('Browser ini tidak bisa membagikan gambar');
   };
   $('btn-wa').onclick = function () {
-    if (!P.resi) { aturKirim(); return; }
-    if (kurang(P) || !String(P.resi).trim()) { msg($('d-msg'), 'warn', 'Kode toko, tipe, varian warna, dan resi harus terisi.'); return; }
-    var caption = Core.captionResi(P), f = berkas(), b = this;
+    if (!siapKirimWA(P)) { aturKirim(); return; }
+    if (kurang(P) || (!P.instan && !String(P.resi).trim())) { msg($('d-msg'), 'warn', 'Kode toko, tipe, varian warna' + (P.instan ? '' : ', dan resi') + ' harus terisi.'); return; }
+    if (P.instan && P.instan === 'instant' && !String(P.maks || '').trim()) { msg($('d-msg'), 'warn', 'Isi batas waktu kirim (MAKS).'); return; }
+    var caption = captionX(P), f = berkas(), b = this;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(caption).catch(function () {});
     var selesai = function () { b.classList.add('done'); $('wa-txt').textContent = 'Dibagikan (tes, tidak dicatat)'; };
     if (f && navigator.canShare && navigator.canShare({ files: f })) return navigator.share({ files: f, text: caption }).then(selesai).catch(function () {});
@@ -838,7 +949,7 @@ var Core = (function () {
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
       semua = d.pesanan.map(siapkan); render();
       var baru = semua.filter(function (x) { return x.o.orderId === o.orderId; })[0];
-      if (baru && !baru.resi && coba < 3) return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return segarkan(o, coba + 1); });
+      if (baru && !siapKirimWA(baru) && coba < 3) return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return segarkan(o, coba + 1); });
       if (baru) buka(baru); else { go('v-home', true); toast('Pesanan sudah tidak di daftar siap kirim. Cek di Ginee.'); }
     });
   }
@@ -998,6 +1109,35 @@ var Core = (function () {
     addEventListener('mouseup', akhir);
   })();
 
+  /* ---------- cek instant baru tiap 5 menit (saat web terbuka) ---------- */
+  var seen = LS.get('tesginee.instanSeen', {}), actx = null;
+  function bukaSuara() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  addEventListener('pointerdown', bukaSuara, { once: true });
+  function bunyi() {
+    try { navigator.vibrate && navigator.vibrate([220, 120, 220, 120, 400]); } catch (e) {}
+    if (!actx) return;
+    [0, 0.22, 0.44].forEach(function (t, i) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 990;
+      g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.18);
+      o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.2);
+    });
+  }
+  function cekInstanBaru() {
+    var baru = semua.filter(function (x) { return x.instan && !seen[x.o.orderId]; });
+    if (!baru.length) return;
+    baru.forEach(function (x) { seen[x.o.orderId] = Date.now(); });
+    var batas = Date.now() - 7 * 864e5; Object.keys(seen).forEach(function (k) { if (seen[k] < batas) delete seen[k]; });
+    LS.set('tesginee.instanSeen', seen);
+    bunyi(); toast(baru.length + ' pesanan instant/sameday baru!');
+  }
+  setInterval(function () {
+    if (document.visibilityState !== 'visible' || !cfg || $('v-home').hidden && $('v-detail').hidden && $('v-hist').hidden && $('v-kal').hidden && $('v-more').hidden) return;
+    if (P) return;   // jangan ganggu saat membuka detail
+    api({ action: 'pesanan', hari: fHari }).then(function (d) { semua = d.pesanan.map(siapkan); render(); cekInstanBaru(); }).catch(function () {});
+  }, 5 * 60000);
+
   function mulai() {
     var d = new Date();
     $('h-tgl').textContent = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1009,7 +1149,6 @@ var Core = (function () {
   }
   if (cfg && cfg.url) mulai(); else bukaSet();
 })();
-
 </script>
 </body>
 </html>
