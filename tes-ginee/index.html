@@ -1188,8 +1188,19 @@ var Core = (function () {
         var c = document.createElement('canvas'), ctx = c.getContext('2d');
         c.width = Math.round(v.width); c.height = Math.round(v.height);
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-        return pg.render({ canvasContext: ctx, viewport: v }).promise.then(function () { return new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); }); });
+        return pg.render({ canvasContext: ctx, viewport: v }).promise.then(function () { var t = potongPutih(c); return new Promise(function (r) { t.toBlob(r, 'image/jpeg', 0.9); }); });
       });
+  }
+  function potongPutih(c) {   // buang area putih kosong di sekeliling label (bawah halaman PDF yang kosong)
+    var w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, top = h, bot = -1, kiri = w, kanan = -1;
+    for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
+      var i = (y * w + x) * 4; if (d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225) { if (y < top) top = y; if (y > bot) bot = y; if (x < kiri) kiri = x; if (x > kanan) kanan = x; }
+    }
+    if (bot < 0) return c;
+    var m = Math.round(w * 0.02); top = Math.max(0, top - m); bot = Math.min(h - 1, bot + m); kiri = Math.max(0, kiri - m); kanan = Math.min(w - 1, kanan + m);
+    var o = document.createElement('canvas'); o.width = kanan - kiri + 1; o.height = bot - top + 1;
+    var ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, kiri, top, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
   }
   function asalZoom(el) {   // detail terbuka "membesar" dari kartu yang diketuk
     var r = el.getBoundingClientRect(), d = $('v-detail');
@@ -1794,7 +1805,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'e6aa3b514d';
+  var APP_VERSION = 'a024b8b738';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
