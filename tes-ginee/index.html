@@ -239,6 +239,13 @@ button.card{font:inherit;color:inherit;border:inherit}
       <div class="field"><label for="g-pin">PIN tes</label>
         <input id="g-pin" type="password" autocomplete="off"></div>
     </div>
+    <div class="card">
+      <div class="sub" style="margin-bottom:8px">Database ResiFlow (kode toko, tipe, warna) — hanya dibaca</div>
+      <div class="field"><label for="g-rurl">URL Web App ResiFlow</label>
+        <input id="g-rurl" inputmode="url" placeholder="sama seperti di pengaturan ResiFlow"></div>
+      <div class="field"><label for="g-rpin">PIN ResiFlow</label>
+        <input id="g-rpin" type="password" autocomplete="off"></div>
+    </div>
     <div id="set-msg" class="note" hidden></div>
     <button class="btn btn-p" id="btn-set">Simpan &amp; tes koneksi</button>
   </main>
@@ -447,7 +454,7 @@ var Core = (function () {
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   var cfg = LS.get('tesginee.cfg', null);
-  var db = LS.get('resiwa.db', null);   // database ResiFlow di HP ini — hanya DIBACA
+  var db = LS.get('tesginee.db', null) || LS.get('resiwa.db', null);   // database ResiFlow — hanya DIBACA
   var semua = [], fToko = '', fHari = 3, P = null;
 
   function show(id) { document.querySelectorAll('section').forEach(function (s) { s.hidden = s.id !== id; }); window.scrollTo(0, 0); }
@@ -464,14 +471,28 @@ var Core = (function () {
   function jam(s) { if (!s) return ''; var d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 
   /* ---------- pengaturan ---------- */
-  function bukaSet() { $('g-url').value = (cfg && cfg.url) || ''; $('g-pin').value = (cfg && cfg.pin) || ''; show('s-set'); }
+  function bukaSet() {
+    var r = LS.get('resiwa.cfg', null) || {};
+    $('g-url').value = (cfg && cfg.url) || ''; $('g-pin').value = (cfg && cfg.pin) || '';
+    $('g-rurl').value = (cfg && cfg.rurl) || r.url || ''; $('g-rpin').value = (cfg && cfg.rpin) || r.pin || '';
+    show('s-set');
+  }
+  // Ambil database dari server ResiFlow (aksi 'db', sama seperti ResiFlow; hanya membaca).
+  function muatDb() {
+    if (!cfg.rurl || !cfg.rpin) return Promise.resolve(null);
+    return fetch(cfg.rurl, { method: 'POST', body: JSON.stringify({ action: 'db', pin: cfg.rpin }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error('Database ResiFlow: ' + (j.error || 'gagal')); db = j.db; LS.set('tesginee.db', db); fillLists(); return db; });
+  }
   $('btn-set-buka').onclick = bukaSet;
   $('btn-set').onclick = function () {
-    cfg = { url: $('g-url').value.trim(), pin: $('g-pin').value.trim() };
+    cfg = { url: $('g-url').value.trim(), pin: $('g-pin').value.trim(), rurl: $('g-rurl').value.trim(), rpin: $('g-rpin').value.trim() };
     note($('set-msg'), 'info', 'Mengecek…');
-    api({ action: 'cek' }).then(function (d) {
+    var toko;
+    api({ action: 'cek' }).then(function (d) { toko = d.toko; return muatDb(); }).then(function (d2) {
       LS.set('tesginee.cfg', cfg);
-      note($('set-msg'), 'ok', 'Terhubung. Toko di Ginee: ' + d.toko.map(function (t) { return esc(t.nama); }).join(', '));
+      note($('set-msg'), 'ok', 'Terhubung. Toko di Ginee: ' + toko.map(function (t) { return esc(t.nama); }).join(', ') +
+        (d2 ? '<br>Database ResiFlow dimuat: ' + d2.toko.length + ' toko, ' + d2.mobil.length + ' mobil, ' + d2.warna.length + ' warna.' : '<br>Database ResiFlow belum diisi — kode toko/tipe/warna tidak akan terisi otomatis.'));
       setTimeout(mulai, 800);
     }).catch(function (e) { note($('set-msg'), 'err', esc(e.message)); });
   };
@@ -525,7 +546,7 @@ var Core = (function () {
     $('l-isi').innerHTML = '';
     api({ action: 'pesanan', hari: fHari }).then(function (d) {
       semua = d.pesanan; note($('l-msg'));
-      if (!db) note($('l-msg'), 'warn', 'Database ResiFlow belum ada di HP ini — buka ResiFlow sekali dulu supaya kode toko/tipe/warna terisi otomatis.');
+      if (!db) note($('l-msg'), 'warn', 'Database ResiFlow belum dimuat — buka ⚙ Pengaturan, isi URL &amp; PIN ResiFlow, supaya kode toko/tipe/warna terisi otomatis.');
       chipsFilter(); renderList();
     }).catch(function (e) { note($('l-msg'), 'err', esc(e.message)); });
   }
@@ -663,7 +684,10 @@ var Core = (function () {
     $('dl-warna').innerHTML = Object.keys(set).map(function (h) { return '<option value="' + esc(h) + '">'; }).join('');
   }
 
-  function mulai() { fillLists(); show('s-list'); muat(); }
+  function mulai() {
+    fillLists(); show('s-list'); muat();
+    muatDb().catch(function (e) { toast(e.message); });   // segarkan database di latar
+  }
   if (cfg && cfg.url) mulai(); else bukaSet();
 })();
 </script>
