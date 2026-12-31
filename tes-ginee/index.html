@@ -496,6 +496,12 @@ html.dark .aic-r i.ai{color:var(--g6)}
 .slotbox{gap:10px}
 .slotbox select{width:100%;margin-top:4px}
 .slotbox .cta{width:100%;height:48px;font-size:15px}
+#d-slot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;width:100%}
+.slotnow{flex:1;min-width:160px;text-align:left;background:var(--bg);border-radius:14px;padding:9px 12px}
+.slotnow span{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+.slotnow b{display:block;font-size:15px;color:var(--ink)}
+.slotnow em{font-style:normal;font-size:11.5px;color:var(--g8)}
+#d-slot select{width:100%}
 </style>
 </head>
 <body>
@@ -1213,9 +1219,25 @@ var Core = (function () {
     }).catch(function (e) { if (P === ini) $('d-label').innerHTML = '<div class="awb wait"><b>Label gagal dimuat</b><span>' + esc(e.message) + '</span></div>'; });
   }
   function tombolKirim() {
-    $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Tekan <b>Atur pengiriman</b> di bawah untuk memesan driver ' + esc(P.layanan) + ' lewat Ginee.</span></div>'
+    $('d-label').innerHTML = P && P.instan ? '<div class="awb wait"><b>Driver belum dipesan</b><span>Pilih jam jemput, lalu tekan <b>Atur pengiriman</b> di bawah.</span><div class="slotbox" id="d-slot"><div class="sk s"></div></div></div>'
       : '<div class="awb wait"><b>Resi belum keluar</b><span>Tekan <b>Atur pengiriman</b> di bawah. Label muncul otomatis setelah resi keluar.</span></div>';
     $('wa-txt').textContent = 'Atur pengiriman';
+    if (P && P.instan) muatSlot(P);
+  }
+  function muatSlot(x) {   // jam jemput instant/sameday: tampil langsung, pilihan awal otomatis, tombol "Atur jam" untuk mengganti
+    var tulis = function () {
+      if (P !== x || !$('d-slot')) return;
+      if (!x.jamList || !x.jamList.length) { $('d-slot').innerHTML = '<span>Ginee tidak memberi pilihan jam jemput.</span>'; return; }
+      if (!x.slot) x.slot = slotAwal(x.jamList);
+      $('d-slot').innerHTML = '<div class="slotnow"><span>Jam jemput</span><b>' + esc(x.slot ? x.slot.teks : '–') + '</b><em>' + (x.slotPilih ? 'dipilih manual' : luarJam() ? 'otomatis: di luar jam operasional' : 'otomatis: jam operasional') + '</em></div>' +
+        '<button class="ty" id="d-jam-btn" type="button">Atur jam</button>' +
+        '<select class="field" id="d-jam" hidden>' + x.jamList.map(function (s) { return '<option value="' + esc(s.id) + '"' + (x.slot && s.id === x.slot.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('') + '</select>';
+      $('d-jam-btn').onclick = function () { var s = $('d-jam'); s.hidden = false; s.focus(); try { s.showPicker && s.showPicker(); } catch (e) {} };
+      $('d-jam').onchange = function () { var id = this.value; x.slot = x.jamList.filter(function (s) { return s.id === id; })[0] || x.slot; x.slotPilih = true; tulis(); };
+    };
+    if (x.jamList) return tulis();
+    api({ action: 'opsiKirim', orderId: x.o.orderId }).then(function (d) { x.jamList = d.jam || []; tulis(); })
+      .catch(function () { if (P === x && $('d-slot')) $('d-slot').innerHTML = '<span>Jam jemput gagal dimuat. Coba buka ulang pesanan.</span>'; });
   }
   function renderDet() {
     var toko = db ? db.toko.filter(function (t) { return TGR.indexOf(String(t.kode).toUpperCase()) < 0; }) : [];
@@ -1301,29 +1323,18 @@ var Core = (function () {
       var tiktokDrop = d.tipe === 'PICK_UP' && ini.plat === 'TikTok' && !ini.instan;   // TikTok J&T: Ginee menyebut PICK_UP, di TikTok jadi "Antar ke drop point"
       var drop = d.tipe === 'DROP_OFF' || tiktokDrop;
       if (!drop && !ini.instan) throw new Error('Ginee tidak memberi pilihan DROP OFF untuk pesanan ini (hanya pick up/dijemput kurir). Pesanan biasa harus drop off, jadi tidak diatur dari sini. Atur di aplikasi ' + (ini.plat || 'marketplace') + ' → Antar ke Counter / Drop-off.');
-      if (!drop && d.jam && d.jam.length && !ini.slotOk) return pilihSlot(ini, d);
-      var slot = ini.slot || null;
+      var slot = null;
+      if (!drop && d.jam && d.jam.length) { var pilih = ini.slot && d.jam.filter(function (s) { return s.id === ini.slot.id; })[0]; slot = pilih || slotAwal(d.jam); }
       if (!confirm('Atur pengiriman ' + (drop ? 'DROP OFF' : 'PICK UP') + ' sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
         '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
-        (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) { ini.slotOk = false; return tombolKirim(); }
+        (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim();
       $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengatur pengiriman… (bisa sampai 30 detik)</span></div>';
-      ini.slotOk = false;
       return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id, pickupTimeId: slot ? slot.id : '', addressId: slot ? d.alamatId : '' }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…', r.status === 'SUCCESS');
         if (r.status === 'SUCCESS') notifHP('Pengiriman berhasil diatur', judulX(ini) + ' · ' + (o.pesanan || ''), 'kirim');
         return segarkan(o);
       });
     }).catch(function (e) { if (P === ini) { tombolKirim(); msg($('d-msg'), 'err', esc(e.message)); } });
-  }
-  function pilihSlot(ini, d) {   // tampilkan daftar jam jemput, pilihan awal otomatis
-    var awal = slotAwal(d.jam);
-    $('d-label').innerHTML = '<div class="awb wait slotbox"><b>Pilih jam jemput</b><span>' + (luarJam() ? 'Di luar jam operasional: otomatis 10:00–11:00 besok.' : 'Jam operasional: otomatis sekarang.') + ' Bisa diganti.</span>' +
-      '<select class="field" id="d-jam">' + d.jam.map(function (s) { return '<option value="' + esc(s.id) + '"' + (awal && s.id === awal.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('') + '</select>' +
-      '<button class="cta" id="d-jam-ok">Lanjut atur pengiriman</button></div>';
-    $('wa-txt').textContent = 'Atur pengiriman';
-    $('d-jam-ok').onclick = function () {
-      var id = $('d-jam').value; ini.slot = d.jam.filter(function (s) { return s.id === id; })[0] || null; ini.slotOk = true; aturKirim();
-    };
   }
   function segarkan(o, coba) {
     coba = coba || 0;
@@ -1783,7 +1794,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'e9481ca426';
+  var APP_VERSION = 'e6aa3b514d';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
