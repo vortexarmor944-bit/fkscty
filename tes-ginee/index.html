@@ -562,6 +562,7 @@ html.dark .osort{color:var(--g6)}
 .opane .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
 .tm .i{width:13px;height:13px}
+.opanes{overflow-y:hidden;transition:height .3s ease}
 </style>
 </head>
 <body>
@@ -1214,8 +1215,9 @@ var Core = (function () {
       : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
     var pn = $('opanes');
     if (pn) {
-      pn.scrollLeft = oTab * pn.clientWidth;
-      var pilihTab = function (t) { oTab = t; $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === t); }); };
+      var tinggi = function () { var p = pn.children[oTab]; if (p) pn.style.height = p.scrollHeight + 'px'; };
+      pn.scrollLeft = oTab * pn.clientWidth; tinggi(); if (window.ResizeObserver) { var ro = new ResizeObserver(tinggi); [].forEach.call(pn.children, function (c) { ro.observe(c); }); } else setTimeout(tinggi, 400);
+      var pilihTab = function (t) { oTab = t; tinggi(); $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === t); }); };
       $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.onclick = function () { pilihTab(+b.dataset.t); pn.scrollTo({ left: oTab * pn.clientWidth, behavior: 'smooth' }); }; });
       pn.onscroll = function () { var t = Math.round(pn.scrollLeft / Math.max(1, pn.clientWidth)); if (t !== oTab) pilihTab(t); };
       $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
@@ -1250,7 +1252,6 @@ var Core = (function () {
   }
   document.querySelectorAll('.banner .st').forEach(function (b) {
     b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; }
-      if (b.dataset.f === 'belum' || b.dataset.f === 'siap') { fStat = 'semua'; oTab = b.dataset.f === 'belum' ? 0 : 1; renderBanner(); renderOrders(); $('orders').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       fStat = b.dataset.f; renderBanner(); renderOrders(); };
   });
   $('see-all').onclick = function (e) { e.preventDefault(); fStat = 'semua'; fToko = 'semua'; render(); };
@@ -1896,7 +1897,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '57455f307c';
+  var APP_VERSION = 'f53da5c1ad';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
