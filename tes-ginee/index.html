@@ -329,6 +329,7 @@ html.dark .ihd{color:#F2BE6B}
   <div class="form">
     <label>URL server tes Ginee<input id="g-url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label>PIN tes<input id="g-pin" type="password" autocomplete="off"></label>
+    <label>Nama operator<input id="g-op" placeholder="Misal: Rina" autocomplete="off"></label>
   </div>
   <div class="form">
     <div class="sub">Database &amp; Laporan ResiFlow — hanya dibaca</div>
@@ -342,7 +343,7 @@ html.dark .ihd{color:#F2BE6B}
 <!-- ===== BERANDA ===== -->
 <section class="view pull" id="v-home" hidden>
   <div class="top">
-    <div style="flex:1"><div class="sub" id="h-tgl"></div><h1>Pesanan</h1></div>
+    <div style="flex:1"><div class="sub" id="h-tgl"></div><h1 id="h-halo">Halo</h1></div>
     <button class="sq btn-tema" aria-label="Ganti mode terang/gelap"><svg class="i" viewBox="0 0 24 24"></svg></button>
   </div>
   <div class="banner">
@@ -654,14 +655,14 @@ var Core = (function () {
   /* ---------- pengaturan ---------- */
   function bukaSet() {
     var r = LS.get('resiwa.cfg', null) || {};
-    $('g-url').value = (cfg && cfg.url) || ''; $('g-pin').value = (cfg && cfg.pin) || '';
+    $('g-url').value = (cfg && cfg.url) || ''; $('g-pin').value = (cfg && cfg.pin) || ''; $('g-op').value = (cfg && cfg.operator) || r.operator || '';
     $('g-rurl').value = (cfg && cfg.rurl) || r.url || ''; $('g-rpin').value = (cfg && cfg.rpin) || r.pin || '';
     $('btn-set-back').hidden = !cfg; go('v-set');
   }
   $('m-set').onclick = bukaSet;
   $('btn-set-back').onclick = function () { go('v-more', true); };
   $('btn-set').onclick = function () {
-    cfg = { url: $('g-url').value.trim(), pin: $('g-pin').value.trim(), rurl: $('g-rurl').value.trim(), rpin: $('g-rpin').value.trim() };
+    cfg = { url: $('g-url').value.trim(), pin: $('g-pin').value.trim(), operator: $('g-op').value.trim(), rurl: $('g-rurl').value.trim(), rpin: $('g-rpin').value.trim() };
     msg($('set-msg'), 'info', 'Mengecek…');
     var toko;
     api({ action: 'cek' }).then(function (d) { toko = d.toko; return cfg.rurl ? muatDb() : null; }).then(function (d2) {
@@ -1158,6 +1159,8 @@ var Core = (function () {
   function mulai() {
     var d = new Date();
     $('h-tgl').textContent = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+    var op = cfg.operator || (LS.get('resiwa.cfg', null) || {}).operator || '';   // sama seperti ResiFlow: "Halo, <operator>"
+    $('h-halo').textContent = 'Halo' + (op ? ', ' + op : '');
     fillLists(); go('v-home'); muat();
     if (cfg.rurl) {
       muatDb().then(function () { semua = semua.map(function (x) { return siapkan(x.o); }); if (/Database/.test($('l-msg').textContent)) msg($('l-msg')); render(); }).catch(function (e) { toast(e.message); });
