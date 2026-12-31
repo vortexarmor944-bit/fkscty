@@ -563,6 +563,8 @@ html.dark .osort{color:var(--g6)}
 .tm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
 .tm .i{width:13px;height:13px}
 .opanes{overflow-y:hidden;transition:height .3s ease}
+.otabs.osolo{justify-content:flex-end}
+.olist{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
 <body>
@@ -913,7 +915,7 @@ var Core = (function () {
   };
   var cfg = LS.get('tesginee.cfg', null);
   var db = LS.get('tesginee.db', null) || LS.get('resiwa.db', null);   // database ResiFlow — hanya DIBACA
-  var oTab = 0, uUrut = LS.get('tesginee.urut', 'lama');
+  var uUrut = LS.get('tesginee.urut', 'lama');
   var semua = [], fToko = 'semua', fStat = 'semua', fHari = 3, P = null, RW = null, BY = null, byOn = {}, UG = null, uBln = '', uMode = 'bulan';
   var TGR = ['MAXGUARD', 'GLLAZIO'];
 
@@ -1196,8 +1198,7 @@ var Core = (function () {
         '<div class="meta">' + pill(x) + '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span></div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     };
-    // dua tab yang bisa digeser ke samping: belum diatur / sudah diatur pengiriman
-    var sudahAtur = function (x) { return x.o.status === 'READY_TO_SHIP' || !!x.resi; };
+    // satu daftar, bisa diurutkan terlama/terbaru (instant tetap paling atas)
     var urut = function (arr) {
       return arr.slice().sort(function (a2, b2) {
         var ins = (b2.instan ? 1 : 0) - (a2.instan ? 1 : 0); if (ins) return ins;
@@ -1205,23 +1206,11 @@ var Core = (function () {
         return uUrut === 'baru' ? (ta < tb ? 1 : ta > tb ? -1 : 0) : (ta < tb ? -1 : ta > tb ? 1 : 0);
       });
     };
-    var belum = urut(l.filter(function (x) { return !sudahAtur(x); })), sudah = urut(l.filter(sudahAtur)), n = 0;
-    var isi = function (arr, kosong) { return arr.length ? arr.map(function (x) { return kartu(x, n++); }).join('') : '<div class="note empty">' + kosong + '</div>'; };
     $('orders').innerHTML = l.length ?
-      '<div class="otabs"><button data-t="0" class="' + (oTab === 0 ? 'on' : '') + '">Belum diatur <span class="num">' + belum.length + '</span></button>' +
-      '<button data-t="1" class="' + (oTab === 1 ? 'on' : '') + '">Sudah diatur <span class="num">' + sudah.length + '</span></button>' +
-      '<button class="osort" id="o-sort">' + ikon('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>') + (uUrut === 'baru' ? 'Terbaru' : 'Terlama') + '</button></div>' +
-      '<div class="opanes" id="opanes"><div class="opane">' + isi(belum, 'Semua pesanan sudah diatur pengirimannya.') + '</div><div class="opane">' + isi(sudah, 'Belum ada pesanan yang diatur pengirimannya.') + '</div></div>'
+      '<div class="otabs osolo"><button class="osort" id="o-sort">' + ikon('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>') + (uUrut === 'baru' ? 'Terbaru' : 'Terlama') + '</button></div>' +
+      '<div class="olist">' + urut(l).map(kartu).join('') + '</div>'
       : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
-    var pn = $('opanes');
-    if (pn) {
-      var tinggi = function () { var p = pn.children[oTab]; if (p) pn.style.height = p.scrollHeight + 'px'; };
-      pn.scrollLeft = oTab * pn.clientWidth; tinggi(); if (window.ResizeObserver) { var ro = new ResizeObserver(tinggi); [].forEach.call(pn.children, function (c) { ro.observe(c); }); } else setTimeout(tinggi, 400);
-      var pilihTab = function (t) { oTab = t; tinggi(); $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === t); }); };
-      $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.onclick = function () { pilihTab(+b.dataset.t); pn.scrollTo({ left: oTab * pn.clientWidth, behavior: 'smooth' }); }; });
-      pn.onscroll = function () { var t = Math.round(pn.scrollLeft / Math.max(1, pn.clientWidth)); if (t !== oTab) pilihTab(t); };
-      $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
-    }
+    if ($('o-sort')) $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
     $('orders').querySelectorAll('.oc,.ic').forEach(function (b) { b.onclick = function () { asalZoom(b); buka(semua[+b.dataset.i]); }; });
   }
   function kartuInstan(x, i) {
@@ -1897,7 +1886,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'f53da5c1ad';
+  var APP_VERSION = '4b5a3ff8a5';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
