@@ -924,6 +924,7 @@ var Core = (function () {
   function msg(el, cls, html) { if (!html) { el.hidden = true; return; } el.className = 'msg ' + cls; el.innerHTML = html; el.hidden = false; }
   function b64Bytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function jam(s) { var d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(':', '.'); }
+  function jamTgl(s) { var d = new Date(s); if (isNaN(d)) return ''; var z = function (n) { return (n < 10 ? '0' : '') + n; }; return z(d.getHours()) + '.' + z(d.getMinutes()) + ' · ' + d.getDate() + ' ' + d.toLocaleString('id-ID', { month: 'short' }); }
   function ikon(p) { return '<svg class="i" viewBox="0 0 24 24">' + p + '</svg>'; }
 
   /* ---------- server ---------- */
@@ -1182,7 +1183,7 @@ var Core = (function () {
     var it = x.items[0] || {};
     return (x.items.length > 1 ? '' : (it.warna || it.variasi || '–') + ' · ') + (x.kodeToko || '?') + ' ' + x.plat + '';
   }
-  function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + ikon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>') + 'Masuk ' + esc(jam(x.o.dibuat)) + '</div>' : ''; }
+  function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + ikon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>') + esc(jamTgl(x.o.dibuat)) + '</div>' : ''; }
   function renderOrders() {
     $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum diatur', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
     var l = semua.filter(function (x) {
@@ -1886,7 +1887,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '4b5a3ff8a5';
+  var APP_VERSION = 'f101aeddee';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
