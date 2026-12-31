@@ -492,6 +492,10 @@ html.dark .aib{color:var(--g6)}
 .aic-r i.ai{background:var(--g1);color:var(--g8)}
 html.dark .aic-r i.ai{color:var(--g6)}
 .aic-r i.op{background:var(--bg);color:var(--mut)}
+/* ===== Pilih jam jemput ===== */
+.slotbox{gap:10px}
+.slotbox select{width:100%;margin-top:4px}
+.slotbox .cta{width:100%;height:48px;font-size:15px}
 </style>
 </head>
 <body>
@@ -986,6 +990,7 @@ var Core = (function () {
     if (x.instan) {
       x.layanan = layananDari(x); x.jenis = x.instan; x.pesanan = o.pesanan;
       var m = sisaMenit(o); x.satuan = 'menit'; x.maks = m != null && m > 0 ? String(m) : '60';
+      if (luarJam(o.dibuat)) x.pickup = '10.00';   // instant di luar jam operasional: marketplace jemput jam 10 pagi
     }
     return terapkanAI(x);
   }
@@ -1038,6 +1043,13 @@ var Core = (function () {
     var pas = list.filter(function (l) { return k.indexOf(Core.norm(l.nama)) > -1 || Core.norm(l.nama).indexOf(k) > -1; })[0] ||
       list.filter(function (l) { return plat.test(l.nama); })[0];
     return pas ? pas.nama : String(x.o.kurir || '').toUpperCase();
+  }
+  function luarJam(t) { var d = t ? new Date(t) : new Date(); if (isNaN(d)) d = new Date(); var h = d.getHours(); return h < 6 || h >= 16; }   // jam operasional 06.00–16.00
+  function slotAwal(jam) {   // jam operasional: "Now"; di luar: slot 10:00–11:00 berikutnya
+    if (!jam || !jam.length) return null;
+    var now = jam.filter(function (s) { return /now|sekarang/i.test(s.teks); })[0];
+    if (!luarJam() && now) return now;
+    return jam.filter(function (s) { return /^\s*10[:.]00/.test(s.teks); })[0] || now || jam[0];
   }
   function sisaMenit(o) { var t = new Date(o.kirimSebelum).getTime(); return isNaN(t) ? null : Math.round((t - Date.now()) / 60000); }
   function teksSisa(m) {
@@ -1235,7 +1247,7 @@ var Core = (function () {
       if (lay.indexOf(P.layanan) < 0) lay.unshift(P.layanan);
       $('d-lay').innerHTML = lay.map(function (n) { return '<button class="ty' + (n === P.layanan ? ' on' : '') + '">' + esc(n) + '</button>'; }).join('');
       $('d-lay').querySelectorAll('.ty').forEach(function (b, i) { b.onclick = function () { P.layanan = lay[i]; renderDet(); }; });
-      $('d-maks-wrap').hidden = P.instan !== 'instant';
+      $('d-maks-wrap').hidden = P.instan !== 'instant' || !!P.pickup;
       $('d-maks').value = P.maks || '';
       $('d-sat').querySelectorAll('.ty').forEach(function (b) { b.classList.toggle('on', b.dataset.s === P.satuan); b.onclick = function () { P.satuan = b.dataset.s; renderDet(); }; });
     }
@@ -1248,7 +1260,12 @@ var Core = (function () {
   });
   function siapKirimWA(x) { return x.instan ? x.o.status === 'READY_TO_SHIP' : !!x.resi; }
   function cdDetail(x) { var m = sisaMenit(x.o); return '<span class="cdl' + kelasSisa(m) + '"><b class="num">' + esc(teksSisa(m)) + '</b> sebelum batas kirim' + (x.o.kirimSebelum ? ' (' + esc(jam(x.o.kirimSebelum)) + ')' : '') + '</span>'; }
-  function captionX(x) { return x.instan ? Core.captionManual(x) : Core.captionResi(x); }
+  function captionX(x) {
+    if (!x.instan) return Core.captionResi(x);
+    if (!x.pickup) return Core.captionManual(x);
+    var t = Core.captionManual(Object.assign({}, x, { maks: '', catatan: '' })) + '\n\nDI PICK UP JAM ' + x.pickup;
+    return String(x.catatan || '').trim() ? t + '\nCATATAN : ' + String(x.catatan).trim() : t;
+  }
   $('d-maks').oninput = function () { P.maks = this.value; cap(); };
   function cap() { $('d-cap').textContent = captionX(P); }
   $('btn-back').onclick = function () { P = null; go('v-home', true); renderOrders(); };
@@ -1282,16 +1299,29 @@ var Core = (function () {
       if (!d.kurir.length) throw new Error('Ginee tidak memberi pilihan kurir untuk pesanan ini.');
       var k = d.kurir.filter(function (x) { return o.kurir && x.nama === o.kurir; })[0] || d.kurir[0];
       var drop = d.tipe === 'DROP_OFF';
+      if (!drop && d.jam && d.jam.length && !ini.slotOk) return pilihSlot(ini, d);
+      var slot = ini.slot || null;
       if (!confirm('Atur pengiriman ' + (drop ? 'DROP OFF' : 'PICK UP') + ' sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
         '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
-        '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim();
+        (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) { ini.slotOk = false; return tombolKirim(); }
       $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengatur pengiriman… (bisa sampai 30 detik)</span></div>';
-      return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id }).then(function (r) {
+      ini.slotOk = false;
+      return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id, pickupTimeId: slot ? slot.id : '', addressId: slot ? d.alamatId : '' }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…', r.status === 'SUCCESS');
         if (r.status === 'SUCCESS') notifHP('Pengiriman berhasil diatur', judulX(ini) + ' · ' + (o.pesanan || ''), 'kirim');
         return segarkan(o);
       });
     }).catch(function (e) { if (P === ini) { tombolKirim(); msg($('d-msg'), 'err', esc(e.message)); } });
+  }
+  function pilihSlot(ini, d) {   // tampilkan daftar jam jemput, pilihan awal otomatis
+    var awal = slotAwal(d.jam);
+    $('d-label').innerHTML = '<div class="awb wait slotbox"><b>Pilih jam jemput</b><span>' + (luarJam() ? 'Di luar jam operasional: otomatis 10:00–11:00 besok.' : 'Jam operasional: otomatis sekarang.') + ' Bisa diganti.</span>' +
+      '<select class="field" id="d-jam">' + d.jam.map(function (s) { return '<option value="' + esc(s.id) + '"' + (awal && s.id === awal.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('') + '</select>' +
+      '<button class="cta" id="d-jam-ok">Lanjut atur pengiriman</button></div>';
+    $('wa-txt').textContent = 'Atur pengiriman';
+    $('d-jam-ok').onclick = function () {
+      var id = $('d-jam').value; ini.slot = d.jam.filter(function (s) { return s.id === id; })[0] || null; ini.slotOk = true; aturKirim();
+    };
   }
   function segarkan(o, coba) {
     coba = coba || 0;
@@ -1751,7 +1781,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '6822143e51';
+  var APP_VERSION = '31a91187ad';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
