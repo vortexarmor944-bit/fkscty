@@ -599,6 +599,13 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 .skr:last-child{border-bottom:0}
 .skn{color:transparent!important;background:rgba(255,255,255,.16);border-radius:8px;position:relative;overflow:hidden;display:inline-block;min-width:60px}
 .skn::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:skKilau 1.3s infinite}
+/* centang kalkulator: bulat hijau */
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid #B9CCC3}
+.chk.on{background:#22A863;border-color:#22A863;color:#fff;animation:chkPop .22s var(--ease)}
+.chk svg{width:14px;height:14px;stroke-width:3}
+html.dark .chk{border-color:#4A6358}
+@keyframes chkPop{0%{transform:scale(.8)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.chk.on{animation:none}}
 </style>
 </head>
 <body>
@@ -1984,7 +1991,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '3f18ff54a2';
+  var APP_VERSION = 'cb1d7b66dc';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
