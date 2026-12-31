@@ -580,7 +580,7 @@ var Core = (function () {
   }
   function tombolKirim(o) {
     $('d-label').innerHTML = '<div class="note warn" style="margin:0 0 10px">Resi belum keluar.</div>' +
-      '<button type="button" class="btn btn-p" id="btn-atur">Atur pengiriman (Drop off)</button>';
+      '<button type="button" class="btn btn-p" id="btn-atur">Atur pengiriman</button>';
     $('btn-atur').onclick = function () { aturKirim(o); };
   }
   function aturKirim(o) {
@@ -591,10 +591,12 @@ var Core = (function () {
       if (d.resi) { toast('Resi sudah ada, memuat ulang…'); return segarkan(o); }
       if (!d.kurir.length) throw new Error('Ginee tidak memberi pilihan kurir drop off untuk pesanan ini.');
       var k = d.kurir.filter(function (x) { return o.kurir && x.nama === o.kurir; })[0] || d.kurir[0];
-      if (!confirm('Atur pengiriman DROP OFF sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
-        '\n\nPaket harus diantar sendiri ke ' + k.nama + '. Tidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim(o);
+      var drop = d.tipe === 'DROP_OFF';
+      if (!confirm('Atur pengiriman ' + (drop ? 'DROP OFF' : 'PICK UP') + ' sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
+        '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
+        '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim(o);
       $('d-label').innerHTML = '<div class="sub" style="padding:24px">Mengatur pengiriman di ' + esc(o.toko) + '… (bisa sampai 30 detik)</div>';
-      return api({ action: 'aturKirim', orderId: o.orderId, kurirNama: k.nama, kurirId: k.id }).then(function (r) {
+      return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…');
         return segarkan(o);
       });
