@@ -1164,11 +1164,14 @@ var Core = (function () {
     return pas ? pas.nama : String(x.o.kurir || '').toUpperCase();
   }
   function luarJam(t) { var d = t ? new Date(t) : new Date(); if (isNaN(d)) d = new Date(); var h = d.getHours(); return h < 6 || h >= 16; }   // jam operasional 06.00–16.00
-  function slotAwal(jam) {   // jam operasional: "Now"; di luar: slot 10:00–11:00 berikutnya
+  function slotNow(s) { return !!s && /now|sekarang/i.test(s.teks); }
+  function slotMulai(s) { var m = /(\d{1,2})[:.](\d{2})/.exec(s.teks || ''); return m ? +m[1] + (+m[2]) / 60 : null; }
+  function jamTampil(jam) { return luarJam() ? (jam || []).filter(function (s) { return !slotNow(s); }) : (jam || []); }   // di luar jam kerja "Now" tidak pernah ditawarkan
+  function slotAwal(jam) {   // jam kerja: "Now"; di luar jam kerja: 10:00, kalau tidak ada jam pagi terdekat 09:00–12:00; tidak pernah "Now"
     if (!jam || !jam.length) return null;
-    var now = jam.filter(function (s) { return /now|sekarang/i.test(s.teks); })[0];
-    if (!luarJam() && now) return now;
-    return jam.filter(function (s) { return /^\s*10[:.]00/.test(s.teks); })[0] || now || jam[0];
+    if (!luarJam()) return jam.filter(slotNow)[0] || jam[0];
+    var lain = jam.filter(function (s) { return !slotNow(s); });
+    return lain.filter(function (s) { return slotMulai(s) === 10; })[0] || lain.filter(function (s) { var h = slotMulai(s); return h != null && h >= 9 && h < 12; })[0] || null;
   }
   function sisaMenit(o) { var t = new Date(o.kirimSebelum).getTime(); return isNaN(t) ? null : Math.round((t - Date.now()) / 60000); }
   function teksSisa(m) {
@@ -1420,9 +1423,10 @@ var Core = (function () {
     var tulis = function (ganti) {
       if (P !== x) return;
       if (!x.jamList || !x.jamList.length) { bar.hidden = true; return; }
+      if (luarJam() && slotNow(x.slot)) { x.slot = null; x.slotPilih = false; }
       if (!x.slot) x.slot = slotAwal(x.jamList);
-      $('d-jam').innerHTML = x.jamList.map(function (s) { return '<option value="' + esc(s.id) + '"' + (x.slot && s.id === x.slot.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('');
-      $('d-slot-txt').textContent = x.slot ? x.slot.teks : '–';
+      $('d-jam').innerHTML = (x.slot ? '' : '<option value="" selected>Pilih jam jemput…</option>') + jamTampil(x.jamList).map(function (s) { return '<option value="' + esc(s.id) + '"' + (x.slot && s.id === x.slot.id ? ' selected' : '') + '>' + esc(s.teks) + '</option>'; }).join('');
+      $('d-slot-txt').textContent = x.slot ? x.slot.teks : 'Belum ada jam besok pagi — pilih sendiri';
       $('d-slot-src').textContent = x.slotPilih ? 'dipilih manual' : luarJam() ? 'otomatis · luar jam kerja' : 'otomatis · jam kerja';
       bar.hidden = false; bar.classList.toggle('manual', !!x.slotPilih);
       if (ganti) { bar.classList.remove('flip'); void bar.offsetWidth; bar.classList.add('flip'); }
@@ -1516,7 +1520,8 @@ var Core = (function () {
       var drop = d.tipe === 'DROP_OFF' || tiktokDrop;
       if (!drop && !ini.instan) throw new Error('Ginee tidak memberi pilihan DROP OFF untuk pesanan ini (hanya pick up/dijemput kurir). Pesanan biasa harus drop off, jadi tidak diatur dari sini. Atur di aplikasi ' + (ini.plat || 'marketplace') + ' → Antar ke Counter / Drop-off.');
       var slot = null;
-      if (!drop && d.jam && d.jam.length) { var pilih = ini.slot && d.jam.filter(function (s) { return s.id === ini.slot.id; })[0]; slot = pilih || slotAwal(d.jam); }
+      if (!drop && d.jam && d.jam.length) { var pilih = ini.slot && d.jam.filter(function (s) { return s.id === ini.slot.id; })[0]; slot = (pilih && !(luarJam() && slotNow(pilih))) ? pilih : slotAwal(d.jam);
+        if (luarJam() && (!slot || slotNow(slot))) throw new Error('Di luar jam kerja kurir tidak dipanggil sekarang. Shopee belum memberi jam jemput besok pagi (mulai 09.00) — pilih jam lewat "Atur jam" di bawah.'); }
       if (!confirm('Atur pengiriman ' + (drop ? 'DROP OFF' : 'PICK UP') + ' sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
         '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
         (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim();
@@ -1987,7 +1992,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '6a9e3b1bd8';
+  var APP_VERSION = 'a2974bf197';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
