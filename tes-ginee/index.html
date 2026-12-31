@@ -542,6 +542,26 @@ html.dark .slotbar .chg{background:rgba(191,245,217,.12)}
 @media (prefers-reduced-motion:reduce){.dock .cta::after,.slotbar,.slotbar.flip,.slotbar.flip b{animation:none!important}}
 .slotbar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-detail{padding-bottom:200px}
+/* ===== Tab Belum / Sudah diatur pengiriman (geser ke samping) ===== */
+#orders{display:block}
+.otabs{display:flex;align-items:center;gap:6px;margin:2px 0 10px}
+.otabs [data-t]{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:14px;background:var(--card);box-shadow:var(--sh);font-weight:700;font-size:13px;color:var(--mut);transition:background .25s,color .25s,transform .15s var(--ease)}
+.otabs [data-t] span{font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--bg)}
+.otabs [data-t].on{background:var(--g8);color:#fff}
+.otabs [data-t].on span{background:rgba(255,255,255,.2)}
+.otabs [data-t]:active{transform:scale(.96)}
+.osort{flex:none;display:flex;align-items:center;gap:4px;padding:9px 10px;border-radius:14px;background:var(--card);box-shadow:var(--sh);font-size:12px;font-weight:700;color:var(--g8)}
+html.dark .osort{color:var(--g6)}
+.osort .i{width:16px;height:16px}
+.opanes{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -18px;overscroll-behavior-x:contain}
+.opanes::-webkit-scrollbar{display:none}
+.opane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:2px 18px 4px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}
+.opane{min-width:0;overflow:hidden}
+.opane>.oc,.opane>.ic{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.opane .body{min-width:0;flex:1;overflow:hidden}
+.opane .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
+.tm .i{width:13px;height:13px}
 </style>
 </head>
 <body>
@@ -892,6 +912,7 @@ var Core = (function () {
   };
   var cfg = LS.get('tesginee.cfg', null);
   var db = LS.get('tesginee.db', null) || LS.get('resiwa.db', null);   // database ResiFlow — hanya DIBACA
+  var oTab = 0, uUrut = LS.get('tesginee.urut', 'lama');
   var semua = [], fToko = 'semua', fStat = 'semua', fHari = 3, P = null, RW = null, BY = null, byOn = {}, UG = null, uBln = '', uMode = 'bulan';
   var TGR = ['MAXGUARD', 'GLLAZIO'];
 
@@ -1156,8 +1177,9 @@ var Core = (function () {
   }
   function subX(x) {
     var it = x.items[0] || {};
-    return (x.items.length > 1 ? '' : (it.warna || it.variasi || '–') + ' · ') + (x.kodeToko || '?') + ' ' + x.plat + (x.o.kirimSebelum ? ' · kirim sebelum ' + jam(x.o.kirimSebelum) : '');
+    return (x.items.length > 1 ? '' : (it.warna || it.variasi || '–') + ' · ') + (x.kodeToko || '?') + ' ' + x.plat + '';
   }
+  function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + ikon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>') + 'Masuk ' + esc(jam(x.o.dibuat)) + '</div>' : ''; }
   function renderOrders() {
     $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum keluar', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
     var l = semua.filter(function (x) {
@@ -1169,23 +1191,41 @@ var Core = (function () {
     var kartu = function (x, i) {
       if (x.instan) return kartuInstan(x, i);
       return '<button class="oc" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
-        '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' +
+        '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' + jamMasuk(x) +
         '<div class="meta">' + pill(x) + '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span></div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     };
-    // dua bagian: sudah diatur pengiriman (resi/driver sudah ada) vs belum diatur
+    // dua tab yang bisa digeser ke samping: belum diatur / sudah diatur pengiriman
     var sudahAtur = function (x) { return x.o.status === 'READY_TO_SHIP' || !!x.resi; };
-    var grup = [['Sudah diatur pengiriman', 'ok', l.filter(sudahAtur)], ['Belum diatur pengiriman', 'no', l.filter(function (x) { return !sudahAtur(x); })]];
-    var n = 0;
-    $('orders').innerHTML = l.length ? grup.filter(function (g) { return g[2].length; }).map(function (g) {
-      return '<div class="grp ' + g[1] + '"><b>' + g[0] + '</b><span class="num">' + g[2].length + '</span></div>' + g[2].map(function (x) { return kartu(x, n++); }).join('');
-    }).join('') : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
+    var urut = function (arr) {
+      return arr.slice().sort(function (a2, b2) {
+        var ins = (b2.instan ? 1 : 0) - (a2.instan ? 1 : 0); if (ins) return ins;
+        var ta = String(a2.o.dibuat || ''), tb = String(b2.o.dibuat || '');
+        return uUrut === 'baru' ? (ta < tb ? 1 : ta > tb ? -1 : 0) : (ta < tb ? -1 : ta > tb ? 1 : 0);
+      });
+    };
+    var belum = urut(l.filter(function (x) { return !sudahAtur(x); })), sudah = urut(l.filter(sudahAtur)), n = 0;
+    var isi = function (arr, kosong) { return arr.length ? arr.map(function (x) { return kartu(x, n++); }).join('') : '<div class="note empty">' + kosong + '</div>'; };
+    $('orders').innerHTML = l.length ?
+      '<div class="otabs"><button data-t="0" class="' + (oTab === 0 ? 'on' : '') + '">Belum diatur <span class="num">' + belum.length + '</span></button>' +
+      '<button data-t="1" class="' + (oTab === 1 ? 'on' : '') + '">Sudah diatur <span class="num">' + sudah.length + '</span></button>' +
+      '<button class="osort" id="o-sort">' + ikon('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>') + (uUrut === 'baru' ? 'Terbaru' : 'Terlama') + '</button></div>' +
+      '<div class="opanes" id="opanes"><div class="opane">' + isi(belum, 'Semua pesanan sudah diatur pengirimannya.') + '</div><div class="opane">' + isi(sudah, 'Belum ada pesanan yang diatur pengirimannya.') + '</div></div>'
+      : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
+    var pn = $('opanes');
+    if (pn) {
+      pn.scrollLeft = oTab * pn.clientWidth;
+      var pilihTab = function (t) { oTab = t; $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === t); }); };
+      $('orders').querySelectorAll('.otabs [data-t]').forEach(function (b) { b.onclick = function () { pilihTab(+b.dataset.t); pn.scrollTo({ left: oTab * pn.clientWidth, behavior: 'smooth' }); }; });
+      pn.onscroll = function () { var t = Math.round(pn.scrollLeft / Math.max(1, pn.clientWidth)); if (t !== oTab) pilihTab(t); };
+      $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
+    }
     $('orders').querySelectorAll('.oc,.ic').forEach(function (b) { b.onclick = function () { asalZoom(b); buka(semua[+b.dataset.i]); }; });
   }
   function kartuInstan(x, i) {
     var m = sisaMenit(x.o), s = status(x);
     return '<button class="ic' + kelasSisa(m) + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
-      '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' +
+      '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' + jamMasuk(x) +
       '<div class="meta"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span></div></div>' +
       '<div class="cnt"><b class="num" data-cd="' + x.o.orderId + '">' + esc(teksSisa(m)) + '</b><span>batas kirim</span></div></button>';
   }
@@ -1854,7 +1894,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '17eb30562d';
+  var APP_VERSION = '519a73946b';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
