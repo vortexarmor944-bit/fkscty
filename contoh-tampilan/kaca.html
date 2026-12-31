@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pilihan kaca navigasi ResiFlow</title>
+<meta name="claude:search" content="Halaman contoh empat gaya navigasi bawah aplikasi HP bergaya kaca (liquid glass) untuk aplikasi resi ResiFlow. Setiap gaya ditampilkan di atas kartu pesanan hijau mint supaya terlihat tembus pandangnya, dan gelembung menu bisa digeser dengan jari. Bisa dicoba dalam mode terang dan gelap.">
+<style>
+:root{color-scheme:light;--bg:#E8F5EE;--card:#fff;--ink:#10231B;--mut:#5C7268;--g8:#14513D}
+:root[data-theme=dark],.dark{color-scheme:dark;--bg:#0C1612;--card:#15241E;--ink:#E6F1EB;--mut:#94AAA0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:24px;margin:4px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 14px}
+.mode{display:flex;gap:8px;margin-bottom:18px}
+.mode button{flex:1;height:44px;border-radius:13px;border:0;background:var(--card);color:var(--ink);font:inherit;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mode button.on{background:var(--g8);color:#fff}
+.opt{margin:0 0 26px}
+.opt h2{font-size:16px;margin:0 0 2px}
+.opt p{margin:0 0 10px;color:var(--mut);font-size:13px}
+.stage{position:relative;height:210px;border-radius:24px;overflow:hidden;background:var(--bg);border:1px solid rgba(0,0,0,.06)}
+.cards{position:absolute;inset:0;padding:12px;display:flex;flex-direction:column;gap:10px;animation:scroll 9s linear infinite alternate}
+@keyframes scroll{to{transform:translateY(-120px)}}
+.c{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 6px 18px -12px rgba(16,35,27,.4)}
+.c i{width:52px;height:52px;border-radius:14px;flex:none}
+.c b{display:block;font-size:14px}
+.c span{font-size:12px;color:var(--mut)}
+.c em{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--g8);flex:none}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:64px;border-radius:24px;display:flex;padding:0 6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.nav button{position:relative;z-index:1;flex:1;border:0;background:none;font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bub{position:absolute;left:0;top:7px;height:50px;border-radius:18px;transition:transform .38s cubic-bezier(.3,1.35,.5,1);pointer-events:none}
+.bub.now{transition:none}
+.pick{margin-top:10px;width:100%;height:44px;border-radius:13px;border:1.5px solid var(--g8);background:transparent;color:var(--g8);font:inherit;font-weight:700}
+.dark .pick{color:#7BE3AE;border-color:#2E8F66}
+.pick.on{background:var(--g8);color:#fff}
+.note{font-size:12.5px;color:var(--mut);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Pilihan kaca navigasi</h1>
+<p class="sub">Geser gelembung di tiap bar dengan jari. Kartu di belakangnya bergerak supaya kelihatan tembus pandangnya. Data contoh.</p>
+<div class="mode"><button class="on" data-m="terang">Mode terang</button><button data-m="gelap">Mode gelap</button></div>
+<div id="opts"></div>
+<p class="note" id="pilihan" aria-live="polite"></p>
+</main>
+<script>
+{
+const ikon={Pesanan:'<path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5H9v5H5.5A1.5 1.5 0 0 1 4 19z"/>',Riwayat:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>',Kalkulator:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01"/>',Lainnya:'<path d="M4 7h16M4 12h16M4 17h10"/>'};
+const opsi=[
+ {id:'A',nama:'A · Hijau gelap tembus (sekarang)',ket:'Kaca hijau tua, buram sedang. Paling mudah dibaca.',
+  nav:'background:rgba(14,46,35,.74);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 34px -16px rgba(5,20,15,.75)',
+  bub:'background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)',ink:'#9DB8AC',on:'#7BE3AE'},
+ {id:'B',nama:'B · Hijau lebih bening',ket:'Hijau lebih tipis, kartu di belakang lebih terlihat.',
+  nav:'background:rgba(20,81,61,.38);backdrop-filter:blur(14px) saturate(200%);-webkit-backdrop-filter:blur(14px) saturate(200%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px -16px rgba(5,20,15,.6)',
+  bub:'background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)',ink:'#E3F5EC',on:'#FFFFFF'},
+ {id:'C',nama:'C · Kaca bening (seperti iPhone)',ket:'Putih bening ikut mode terang/gelap, gelembung hijau.',
+  nav:'background:rgba(255,255,255,.45);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 14px 30px -16px rgba(16,35,27,.45)',
+  navDark:'background:rgba(30,40,36,.45);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 14px 30px -16px rgba(0,0,0,.7)',
+  bub:'background:rgba(20,81,61,.9);box-shadow:0 6px 14px -6px rgba(20,81,61,.7)',ink:'#3F5A4E',inkDark:'#B7CBC2',on:'#FFFFFF'},
+ {id:'D',nama:'D · Kaca gelap pekat',ket:'Hampir hitam dengan kilau tepi, gelembung hijau terang.',
+  nav:'background:rgba(6,16,12,.82);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(123,227,174,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 18px 34px -16px rgba(0,0,0,.8)',
+  bub:'background:rgba(63,191,132,.22);border:1px solid rgba(123,227,174,.45)',ink:'#7E968B',on:'#7BE3AE'}
+];
+const kartu=[['#5D6468','MITSUBISHI XPANDER','abu tua polos · TX Shopee'],['#1E2222','FORD RANGER','hitam polos · TX Shopee'],['#1E2E55','SUZUKI BALENO','dongker polos · TX Shopee'],['#C8322B','TOYOTA HILUX','merah strip 1 hitam · TOV TikTok'],['#B9C0C2','HONDA MOBILIO','abu muda polos · TO Shopee'],['#3FBF84','BYD TITAN 7','spunbond 4 layer · TX Shopee']];
+let gelap=false, dipilih=null;
+try{dipilih=localStorage.getItem('kaca.pilih')}catch(e){}
+function gambar(){
+  document.body.classList.toggle('dark',gelap);
+  document.getElementById('opts').innerHTML=opsi.map(o=>`<section class="opt"><h2>${o.nama}</h2><p>${o.ket}</p>
+    <div class="stage"><div class="cards">${kartu.concat(kartu).map(k=>`<div class="c"><i style="background:${k[0]}"></i><div><b>${k[1]}</b><span>${k[2]}</span></div><em></em></div>`).join('')}</div>
+    <nav class="nav" style="${gelap&&o.navDark?o.navDark:o.nav}" data-o="${o.id}"><span class="bub" style="${o.bub}"></span>
+    ${Object.keys(ikon).map((n,i)=>`<button style="color:${i===0?o.on:(gelap&&o.inkDark?o.inkDark:o.ink)}" data-ink="${gelap&&o.inkDark?o.inkDark:o.ink}" data-on="${o.on}"><svg viewBox="0 0 24 24">${ikon[n]}</svg>${n}</button>`).join('')}</nav></div>
+    <button class="pick${dipilih===o.id?' on':''}" data-p="${o.id}">${dipilih===o.id?'Dipilih':'Pilih '+o.id}</button></section>`).join('');
+  document.querySelectorAll('.nav').forEach(pasang);
+  document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{dipilih=b.dataset.p;try{localStorage.setItem('kaca.pilih',dipilih)}catch(e){};gambar();document.getElementById('pilihan').textContent='Pilihan '+dipilih+' — sebutkan di chat supaya dipasang di web tes.'});
+}
+function pasang(nav){
+  const bb=nav.querySelector('.bub'),bt=[...nav.querySelectorAll('button')];
+  let aktif=bt[0],x0=null,geser=false,tunjuk=null;
+  const taruh=(b,h)=>{bb.classList.toggle('now',!h);bb.style.width=b.offsetWidth+'px';bb.style.transform='translateX('+b.offsetLeft+'px)'};
+  const warnai=b=>bt.forEach(x=>x.style.color=x===b?x.dataset.on:x.dataset.ink);
+  requestAnimationFrame(()=>taruh(aktif,false));
+  const dekat=x=>bt.reduce((a,b)=>Math.abs(b.offsetLeft+b.offsetWidth/2-x)<Math.abs(a.offsetLeft+a.offsetWidth/2-x)?b:a);
+  const px=e=>e.clientX-nav.getBoundingClientRect().left;
+  nav.addEventListener('pointerdown',e=>{x0=px(e);geser=false});
+  nav.addEventListener('pointermove',e=>{if(x0===null)return;const x=px(e);if(!geser&&Math.abs(x-x0)<6)return;
+    if(!geser){geser=true;nav.setPointerCapture(e.pointerId)}
+    const w=bb.offsetWidth,k=Math.max(6,Math.min(nav.clientWidth-w-6,x-w/2));bb.classList.add('now');bb.style.transform='translateX('+k+'px) scale(1.12)';tunjuk=dekat(x);warnai(tunjuk)});
+  const lepas=e=>{if(x0===null)return;x0=null;if(geser&&tunjuk){aktif=tunjuk}else if(!geser&&e&&e.target.closest('button')){aktif=e.target.closest('button')}
+    warnai(aktif);taruh(aktif,true)};
+  nav.addEventListener('pointerup',lepas);nav.addEventListener('pointercancel',()=>lepas());
+}
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{gelap=b.dataset.m==='gelap';document.querySelectorAll('.mode button').forEach(x=>x.classList.toggle('on',x===b));gambar()});
+if(document.documentElement.dataset.theme==='dark'){gelap=true;document.querySelectorAll('.mode button').forEach(x=>x.classList.toggle('on',x.dataset.m==='gelap'))}
+gambar();
+}
+</script>
+</body>
+</html>
