@@ -316,11 +316,15 @@ html.dark .ihd{color:#F2BE6B}
 .banner .st.inst.ada.on{box-shadow:0 0 0 2px #fff inset}
 .banner .st.inst.urgent{background:#C2362F;border-color:#FF8A80;animation:blink 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.banner .st.inst.urgent{animation:none}}
+.upd{position:sticky;top:26px;z-index:39;display:flex;align-items:center;gap:10px;width:100%;padding:11px 18px;background:var(--g8);color:#fff;font-size:13.5px;text-align:left;animation:rise .35s var(--ease) both}
+.upd svg{width:20px;height:20px}
+.upd b{font-weight:700}
 </style>
 </head>
 <body>
 <div class="app">
 <div class="demo tes">MODE TES · Ginee · tidak dicatat ke mana-mana</div>
+<button class="upd" id="upd" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><span><b>Ada versi baru.</b> Ketuk di sini untuk memperbarui.</span></button>
 
 <!-- ===== PENGATURAN ===== -->
 <section class="view" id="v-set" hidden>
@@ -1155,6 +1159,17 @@ var Core = (function () {
     if (P) return;   // jangan ganggu saat membuka detail
     api({ action: 'pesanan', hari: fHari }).then(function (d) { semua = d.pesanan.map(siapkan); render(); cekInstanBaru(); }).catch(function () {});
   }, 5 * 60000);
+
+  /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
+  var APP_VERSION = '613eac5fc7';
+  function cekVersi() {
+    fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
+  }
+  $('upd').onclick = function () { toast('Memperbarui…'); location.replace(location.pathname + '?v=' + Date.now()); };
+  cekVersi();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) cekVersi(); });
+  setInterval(cekVersi, 10 * 60000);
 
   function mulai() {
     var d = new Date();
