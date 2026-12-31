@@ -306,6 +306,16 @@ html.dark .ihd{color:#F2BE6B}
 .banner .cover.logo path:nth-child(3){animation-delay:1.05s;animation-duration:.4s}
 @keyframes gbr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.banner .cover.logo path{animation:none}}
+.banner .stats{overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;margin:16px -20px 0;padding:0 20px 2px;scrollbar-width:none}
+.banner .stats::-webkit-scrollbar{display:none}
+.banner .st{flex:0 0 31%;scroll-snap-align:start;min-width:0}
+.banner .st span{display:block;font-size:11.5px;line-height:1.2;min-height:2.4em}
+.banner .st.on{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.55)}
+.banner .st.inst.ada{background:#E07A00;border-color:#FFB24D}
+.banner .st.inst.ada span{color:#FFE9CC}
+.banner .st.inst.ada.on{box-shadow:0 0 0 2px #fff inset}
+.banner .st.inst.urgent{background:#C2362F;border-color:#FF8A80;animation:blink 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.banner .st.inst.urgent{animation:none}}
 </style>
 </head>
 <body>
@@ -335,16 +345,14 @@ html.dark .ihd{color:#F2BE6B}
     <div style="flex:1"><div class="sub" id="h-tgl"></div><h1>Pesanan</h1></div>
     <button class="sq btn-tema" aria-label="Ganti mode terang/gelap"><svg class="i" viewBox="0 0 24 24"></svg></button>
   </div>
-  <div class="instan" id="instan" hidden>
-    <div class="ihd"><span class="ibadge"><svg class="i" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><b>Instant &amp; Sameday</b><span class="num" id="instan-n"></span></div>
-    <div class="ilist" id="instan-list"></div>
-  </div>
   <div class="banner">
     <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Hari ini</h2>
     <p id="b-sub">Memuat pesanan dari Ginee…</p>
     <div class="stats">
+      <button class="st inst" data-f="instan" id="st-instan"><b class="num" id="b-instan">–</b><span>Instant / Sameday</span></button>
       <button class="st" data-f="siap"><b class="num" id="b-siap">–</b><span>Siap kirim</span></button>
+      <button class="st" data-f="belum"><b class="num" id="b-belum">–</b><span>Resi belum keluar</span></button>
       <button class="st" data-f="terkirim"><b class="num" id="b-kirim">–</b><span>Terkirim</span></button>
       <button class="st alert" data-f="cek"><b class="num" id="b-cek">–</b><span>Perlu dicek</span></button>
     </div>
@@ -726,10 +734,14 @@ var Core = (function () {
     var siap = biasa.filter(function (x) { return status(x) === 'siap'; }).length;
     var cek = biasa.filter(function (x) { return status(x) === 'cek'; }).length;
     var belum = biasa.filter(function (x) { return status(x) === 'belum'; }).length;
-    $('b-siap').textContent = siap; $('b-cek').textContent = cek;
+    var inst = semua.filter(function (x) { return x.instan; });
+    var mepet = inst.some(function (x) { var m = sisaMenit(x.o); return m != null && m <= 30; });
+    $('b-instan').textContent = inst.length; $('b-siap').textContent = siap; $('b-belum').textContent = belum; $('b-cek').textContent = cek;
+    $('st-instan').classList.toggle('ada', inst.length > 0); $('st-instan').classList.toggle('urgent', mepet);
     $('b-kirim').textContent = RW ? rwHari(RW.hariIni).length : '–';
+    document.querySelectorAll('.banner .st').forEach(function (b) { b.classList.toggle('on', b.dataset.f === fStat); });
     var toko = {}; semua.forEach(function (x) { toko[x.o.toko] = 1; });
-    $('b-sub').textContent = semua.length + ' pesanan dari Ginee · ' + Object.keys(toko).length + ' toko' + (belum ? ' · ' + belum + ' resi belum keluar' : '');
+    $('b-sub').textContent = semua.length + ' pesanan dari Ginee · ' + Object.keys(toko).length + ' toko';
   }
   function renderCats() {
     var g = {}; semua.forEach(function (x) { g[x.grup] = (g[x.grup] || 0) + 1; });
@@ -764,32 +776,28 @@ var Core = (function () {
     return (x.items.length > 1 ? '' : (it.warna || it.variasi || '–') + ' · ') + (x.kodeToko || '?') + ' ' + x.plat + (x.o.kirimSebelum ? ' · kirim sebelum ' + jam(x.o.kirimSebelum) : '');
   }
   function renderOrders() {
-    $('sec-title').textContent = fStat === 'cek' ? 'Perlu dicek dulu' : fStat === 'semua' ? 'Semua pesanan' : 'Siap dikirim ke supplier';
+    $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum keluar', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
     var l = semua.filter(function (x) {
-      if (x.instan) return false;
       var s = status(x);
-      return (fToko === 'semua' || x.grup === fToko) && (fStat === 'semua' || (fStat === 'siap' ? s !== 'cek' : s === fStat));
+      var okStat = fStat === 'semua' || (fStat === 'instan' ? !!x.instan : !x.instan && s === fStat);
+      return (fToko === 'semua' || x.grup === fToko) && okStat;
     });
+    if (fStat === 'instan' || fStat === 'semua') l.sort(function (a, b) { return (b.instan ? 1 : 0) - (a.instan ? 1 : 0) || (a.instan && b.instan ? (sisaMenit(a.o) || 9e9) - (sisaMenit(b.o) || 9e9) : 0); });
     $('orders').innerHTML = l.length ? l.map(function (x, i) {
+      if (x.instan) return kartuInstan(x, i);
       return '<button class="oc" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
         '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' +
         '<div class="meta">' + pill(x) + '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span></div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     }).join('') : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
-    $('orders').querySelectorAll('.oc').forEach(function (b) { b.onclick = function () { buka(semua[+b.dataset.i]); }; });
+    $('orders').querySelectorAll('.oc,.ic').forEach(function (b) { b.onclick = function () { buka(semua[+b.dataset.i]); }; });
   }
-  function renderInstan() {
-    var l = semua.filter(function (x) { return x.instan; }).sort(function (a, b) { return (sisaMenit(a.o) || 9e9) - (sisaMenit(b.o) || 9e9); });
-    $('instan').hidden = !l.length;
-    $('instan-n').textContent = l.length + ' pesanan';
-    $('instan-list').innerHTML = l.map(function (x) {
-      var m = sisaMenit(x.o), s = status(x);
-      return '<button class="ic' + kelasSisa(m) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
-        '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' +
-        '<div class="meta"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span></div></div>' +
-        '<div class="cnt"><b class="num" data-cd="' + x.o.orderId + '">' + esc(teksSisa(m)) + '</b><span>batas kirim</span></div></button>';
-    }).join('');
-    $('instan-list').querySelectorAll('.ic').forEach(function (b) { b.onclick = function () { buka(semua[+b.dataset.i]); }; });
+  function kartuInstan(x, i) {
+    var m = sisaMenit(x.o), s = status(x);
+    return '<button class="ic' + kelasSisa(m) + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
+      '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' +
+      '<div class="meta"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span></div></div>' +
+      '<div class="cnt"><b class="num" data-cd="' + x.o.orderId + '">' + esc(teksSisa(m)) + '</b><span>batas kirim</span></div></button>';
   }
   // hitung mundur berjalan (tiap 30 detik)
   setInterval(function () {
@@ -800,19 +808,22 @@ var Core = (function () {
     });
     if (P && P.instan) $('d-cd').innerHTML = cdDetail(P);
   }, 30000);
-  function render() { renderInstan(); renderBanner(); renderCats(); renderOrders(); }
+  function render() { renderBanner(); renderCats(); renderOrders(); }
   function muat() {
     msg($('l-msg'), 'info', 'Mengambil pesanan dari Ginee…');
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
       semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0);
+      if (pertama) { pertama = false; if (semua.some(function (x) { return x.instan; })) fStat = 'instan'; }
       if (!db) msg($('l-msg'), 'warn', 'Database ResiFlow belum dimuat — isi URL &amp; PIN ResiFlow di Lainnya › Pengaturan.');
       render();
     }).catch(function (e) { msg($('l-msg'), 'err', esc(e.message)); });
   }
   document.querySelectorAll('.banner .st').forEach(function (b) {
-    b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; } fStat = b.dataset.f; renderOrders(); };
+    b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; } fStat = b.dataset.f; renderBanner(); renderOrders(); };
   });
   $('see-all').onclick = function (e) { e.preventDefault(); fStat = 'semua'; fToko = 'semua'; render(); };
+  // ada instant/sameday saat pertama dibuka → langsung tampilkan
+  var pertama = true;
 
   /* ---------- detail ---------- */
   var pdfJsP = null;
