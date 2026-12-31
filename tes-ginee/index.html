@@ -510,11 +510,11 @@ html.dark .aic-r i.ai{color:var(--g6)}
 .grp::before{content:"";width:9px;height:9px;border-radius:50%}
 .grp.ok::before{background:var(--g6)} .grp.ok span{background:var(--okbg);color:var(--ok)}
 .grp.no::before{background:#E07A00} .grp.no span{background:var(--warnbg);color:var(--warn)}
-/* ===== Tombol bawah detail: kaca hijau berkilau (D), sedikit lebih tembus ===== */
+/* ===== Tombol bawah detail: kaca hijau berkilau (D) ===== */
 .dock{background:none}
-.dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,102,.7),rgba(14,59,45,.72));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 14px 26px -14px rgba(14,59,45,.85)}
-.dock .ghost{background:rgba(14,46,35,.42);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:#BFF5D9;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 22px -14px rgba(14,59,45,.7)}
-html.dark .dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,102,.62),rgba(10,40,30,.7))}
+.dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,102,.85),rgba(14,59,45,.85));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 26px -14px rgba(14,59,45,.9)}
+.dock .ghost{background:rgba(14,46,35,.55);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:#BFF5D9;border:1px solid rgba(255,255,255,.14)}
+html.dark .dock .cta:not(.done){background:linear-gradient(180deg,rgba(46,143,102,.85),rgba(14,59,45,.85))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dock .cta:not(.done){background:linear-gradient(180deg,#2E8F66,#0E3B2D)}.dock .ghost{background:#14513D}}
 </style>
 </head>
@@ -1826,7 +1826,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '5b194f8387';
+  var APP_VERSION = '71a0066808';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
