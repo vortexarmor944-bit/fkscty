@@ -467,6 +467,13 @@ html.dark .ntes{color:var(--g6)}
 .ntes .i{width:20px;height:20px}
 .nset.row>span{display:flex;flex-direction:column;gap:2px;padding-right:12px}
 #n-hp-info{font-weight:500;font-size:12px;line-height:1.35}
+/* ===== AI baca tipe ===== */
+.aib{font-size:12px;color:var(--g8);background:var(--g1);border-radius:10px;padding:7px 10px;margin:2px 0 8px;line-height:1.4}
+html.dark .aib{color:var(--g6)}
+.aib b{font-size:10.5px;letter-spacing:.04em;background:var(--g8);color:#fff;border-radius:6px;padding:1px 6px;margin-right:4px}
+.aib em{display:block;font-style:normal;color:var(--warn);font-weight:600;margin-top:3px}
+.aib.ragu{background:var(--warnbg);color:var(--warn)}
+.aib.ragu b{background:var(--warn)}
 </style>
 </head>
 <body>
@@ -941,7 +948,45 @@ var Core = (function () {
       x.layanan = layananDari(x); x.jenis = x.instan; x.pesanan = o.pesanan;
       var m = sisaMenit(o); x.satuan = 'menit'; x.maks = m != null && m > 0 ? String(m) : '60';
     }
+    return terapkanAI(x);
+  }
+  /* ---------- AI baca tipe/tahun/catatan (server ResiFlow 'bacaPesanan', Gemini; hanya membaca) ----------
+     prioritas: catatan > variasi > judul. Cocok database (tanpa tahun) -> nama database; tidak ada -> tipe tanpa merk.
+     Info varian (ALL NEW, 5 DOOR, DOUBLE CABIN, ...) + tahun ditulis di belakang tipe. Catatan lain -> CATATAN. */
+  var AI = LS.get('tesginee.ai', {}), aiJalan = {};
+  function terapkanAI(x) {
+    var r = AI[x.o.orderId]; if (!r || x.ai) return x;
+    x.items.forEach(function (it, i) {
+      var t = (r.items || [])[i]; if (!t) return;
+      var tipe = String(t.tipe_db || t.tipe_baru || '').trim().toUpperCase(); if (!tipe) return;
+      var tb = String(t.tambahan || '').trim().toUpperCase();
+      if (tb && Core.norm(tipe).indexOf(Core.norm(tb)) < 0) tipe += ' ' + tb;
+      if (t.tahun) tipe += ' ' + String(t.tahun).trim();
+      it.mobilDb = it.mobil; it.mobil = tipe; it.ai = t; it.tipeBaru = !t.tipe_db;
+      if (t.jenis === 'motor' || t.jenis === 'mobil') it.jenis = t.jenis;
+    });
+    x.catatan = String(r.catatan_lain || '').trim();
+    x.ai = r;
     return x;
+  }
+  function aiRagu(x) { return !!x.ai && x.items.some(function (it) { return it.ai && it.ai.yakin === false; }); }
+  function bacaAI() {
+    if (!cfg || !cfg.rurl) return Promise.resolve();
+    var antre = semua.filter(function (x) { return !AI[x.o.orderId] && !aiJalan[x.o.orderId]; });
+    if (!antre.length) return Promise.resolve();
+    var batch = antre.slice(0, 10); batch.forEach(function (x) { aiJalan[x.o.orderId] = 1; });
+    return rf({ action: 'bacaPesanan', pesanan: batch.map(function (x) { return { id: x.o.orderId, catatan: x.o.catatan || '', items: x.o.items.map(function (it) { return { judul: it.judul, variasi: it.variasi }; }) }; }) })
+      .then(function (j) {
+        var now = Date.now();
+        Object.keys(j.hasil || {}).forEach(function (id) { var h = j.hasil[id]; h.t = now; AI[id] = h; });
+        var batas = now - 14 * 864e5; Object.keys(AI).forEach(function (k) { if ((AI[k].t || 0) < batas) delete AI[k]; });
+        LS.set('tesginee.ai', AI);
+        semua.forEach(function (x) { if (!x.ai && x !== P) terapkanAI(x); });
+        render();
+        if (P && !P.ai && AI[P.o.orderId]) { terapkanAI(P); renderDet(); cap(); }
+      })
+      .catch(function (e) { if (!/Aksi tidak dikenal/.test(e.message)) console.warn('AI:', e.message); })
+      .then(function () { batch.forEach(function (x) { delete aiJalan[x.o.orderId]; }); if (antre.length > 10) return bacaAI(); });
   }
   /* ---------- instant & sameday ---------- */
   var RX_INSTAN = /instan|same ?day|gosend|go-send|grab|kurir rekomendasi/i;
@@ -964,7 +1009,7 @@ var Core = (function () {
   function kurang(x) { return !x.kodeToko || x.items.some(function (it) { return !String(it.mobil).trim() || !String(it.warna).trim(); }); }
   function status(x) {
     if (x.instan) return x.o.status === 'READY_TO_SHIP' ? (kurang(x) ? 'cek' : 'siap') : 'belum';
-    if (!x.resi) return 'belum'; if (kurang(x) || x.catatan) return 'cek'; return 'siap'; }
+    if (!x.resi) return 'belum'; if (kurang(x) || (x.o.catatan && !x.ai) || aiRagu(x)) return 'cek'; return 'siap'; }
 
   /* ---------- beranda ---------- */
   function renderBanner() {
@@ -1001,7 +1046,7 @@ var Core = (function () {
   }
   function pill(x) {
     var s = status(x);
-    if (s === 'cek') return '<span class="pill warn">' + (kurang(x) ? 'Isian kosong' : 'Ada catatan') + '</span>';
+    if (s === 'cek') return '<span class="pill warn">' + (kurang(x) ? 'Isian kosong' : aiRagu(x) ? 'AI ragu' : 'Ada catatan') + '</span>';
     if (s === 'belum') return '<span class="pill plain">Resi belum keluar</span>';
     return '<span class="pill">Siap kirim</span>';
   }
@@ -1050,7 +1095,7 @@ var Core = (function () {
   function muat() {
     msg($('l-msg'), 'info', 'Mengambil pesanan dari Ginee…');
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
-      semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0);
+      semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0); setTimeout(bacaAI, 0);
       if (pertama) { pertama = false; if (semua.some(function (x) { return x.instan; })) fStat = 'instan'; }
       if (!db) msg($('l-msg'), 'warn', 'Database ResiFlow belum dimuat — isi URL &amp; PIN ResiFlow di Lainnya › Pengaturan.');
       render();
@@ -1134,6 +1179,8 @@ var Core = (function () {
     $('d-items').innerHTML = P.items.map(function (it, i) {
       return '<div class="block item"><div class="ihead">' + (it.foto ? '<img src="' + esc(it.foto) + '" alt="" referrerpolicy="no-referrer">' : '') +
         '<div><b>' + esc(P.items.length > 1 ? 'Produk ' + (i + 1) : 'Produk') + ' · qty ' + it.qty + '</b><span>' + esc(it.judul) + (it.variasi ? ' — ' + esc(it.variasi) : '') + '</span></div></div>' +
+        (it.ai ? '<div class="aib' + (it.ai.yakin === false ? ' ragu' : '') + '"><b>AI</b> dari ' + esc(it.ai.sumber || '?') + (it.ai.alasan ? ' · ' + esc(it.ai.alasan) : '') +
+          (it.tipeBaru ? '<em>Tipe baru, belum ada di database' + (it.mobilDb ? ' (database: ' + esc(it.mobilDb) + ')' : '') + '</em>' : it.mobilDb && Core.norm(it.mobilDb) !== Core.norm(it.ai.tipe_db) ? '<em>Database tanpa AI: ' + esc(it.mobilDb) + '</em>' : '') + '</div>' : '') +
         '<label>' + (it.jenis === 'motor' ? 'Tipe motor' : 'Tipe mobil') + '<input class="field up" data-i="' + i + '" data-f="mobil" list="dl-' + (it.jenis === 'motor' ? 'motor' : 'mobil') + '" value="' + esc(it.mobil) + '"></label>' +
         '<label>Varian warna<input class="field up" data-i="' + i + '" data-f="warna" list="dl-warna" value="' + esc(it.warna) + '"></label></div>';
     }).join('');
@@ -1565,12 +1612,12 @@ var Core = (function () {
   function cekPesanan() {
     if (document.visibilityState !== 'visible' || !cfg || $('v-home').hidden && $('v-detail').hidden && $('v-hist').hidden && $('v-kal').hidden && $('v-uang').hidden && $('v-more').hidden) return;
     if (P) return;   // jangan ganggu saat membuka detail
-    api({ action: 'pesanan', hari: fHari }).then(function (d) { semua = d.pesanan.map(siapkan); render(); cekInstanBaru(); }).catch(function () {});
+    api({ action: 'pesanan', hari: fHari }).then(function (d) { semua = d.pesanan.map(siapkan); render(); cekInstanBaru(); bacaAI(); }).catch(function () {});
   }
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '7b3d978465';
+  var APP_VERSION = 'db2694a4fd';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -1662,7 +1709,7 @@ var Core = (function () {
       if (d.n <= hookN) return;
       var baru = d.ev.slice(0, d.n - hookN); hookN = d.n;
       if (baru.some(function (e) { return e.status === 'RETURNED'; })) muatRetur();
-      if (!P) api({ action: 'pesanan', hari: fHari }).then(function (r) { semua = r.pesanan.map(siapkan); render(); cekInstanBaru(); }).catch(function () {});
+      if (!P) api({ action: 'pesanan', hari: fHari }).then(function (r) { semua = r.pesanan.map(siapkan); render(); cekInstanBaru(); bacaAI(); }).catch(function () {});
     }).catch(function () {});
   }, 30000);
 
