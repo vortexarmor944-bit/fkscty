@@ -623,7 +623,7 @@ html.dark .osort{color:var(--g6)}
   <div class="banner">
     <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Hari ini</h2>
-    <p id="b-sub">Memuat pesanan dari Ginee…</p>
+    <p id="b-sub">Memuat pesanan…</p>
     <div class="stats">
       <button class="st inst" data-f="instan" id="st-instan"><b class="num" id="b-instan">–</b><span>Instant / Sameday</span></button>
       <button class="st" data-f="siap"><b class="num" id="b-siap">–</b><span>Siap kirim</span></button>
@@ -1166,7 +1166,7 @@ var Core = (function () {
     $('b-kirim').textContent = RW ? rwHari(RW.hariIni).length : '–';
     document.querySelectorAll('.banner .st').forEach(function (b) { b.classList.toggle('on', b.dataset.f === fStat); });
     var toko = {}; semua.forEach(function (x) { toko[x.o.toko] = 1; });
-    $('b-sub').textContent = semua.length + ' pesanan dari Ginee · ' + Object.keys(toko).length + ' toko';
+    $('b-sub').textContent = semua.length + ' pesanan · ' + Object.keys(toko).length + ' toko';
   }
   /* ---------- logo toko (per HP, localStorage) ---------- */
   function logoToko(k) { return LS.get('tesginee.logo.' + k, ''); }
@@ -1192,7 +1192,7 @@ var Core = (function () {
       return '<div class="lrow"><span class="lbadge">' + (lg ? '<img src="' + lg + '" alt="">' : esc(k.split(' ')[0])) + '</span><span class="lnm">' + esc(k) + '</span>' +
         '<button type="button" class="lbtn" data-k="' + esc(k) + '">' + (lg ? 'Ganti' : 'Pilih logo') + '</button>' +
         (lg ? '<button type="button" class="lbtn lhapus" data-h="' + esc(k) + '">Hapus</button>' : '') + '</div>';
-    }).join('') : '<div class="note">Toko muncul di sini setelah pesanan dari Ginee termuat.</div>';
+    }).join('') : '<div class="note">Toko muncul di sini setelah pesanan termuat.</div>';
     $('logo-list').querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { logoUntuk = b.dataset.k; $('logo-file').value = ''; $('logo-file').click(); }; });
     $('logo-list').querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { simpanLogo(b.dataset.h, '', b); }; });
   }
@@ -1293,7 +1293,7 @@ var Core = (function () {
   }, 30000);
   function render() { renderBanner(); renderCats(); renderOrders(); }
   function muat() {
-    msg($('l-msg'), 'info', 'Mengambil pesanan dari Ginee…');
+    msg($('l-msg'), 'info', 'Mengambil pesanan…');
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
       semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0); setTimeout(bacaAI, 0);
       if (pertama) pertama = false;
@@ -1948,7 +1948,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '65478e5dd0';
+  var APP_VERSION = '3093d32c1c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
