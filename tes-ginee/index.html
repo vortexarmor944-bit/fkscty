@@ -502,6 +502,14 @@ html.dark .aic-r i.ai{color:var(--g6)}
 .slotnow b{display:block;font-size:15px;color:var(--ink)}
 .slotnow em{font-style:normal;font-size:11.5px;color:var(--g8)}
 #d-slot select{width:100%}
+/* ===== Bagian sudah / belum diatur pengiriman ===== */
+.grp{display:flex;align-items:center;gap:8px;margin:14px 2px 2px;font-size:13.5px}
+.grp:first-child{margin-top:0}
+.grp b{color:var(--ink)}
+.grp span{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+.grp::before{content:"";width:9px;height:9px;border-radius:50%}
+.grp.ok::before{background:var(--g6)} .grp.ok span{background:var(--okbg);color:var(--ok)}
+.grp.no::before{background:#E07A00} .grp.no span{background:var(--warnbg);color:var(--warn)}
 </style>
 </head>
 <body>
@@ -851,7 +859,7 @@ var Core = (function () {
   };
   var cfg = LS.get('tesginee.cfg', null);
   var db = LS.get('tesginee.db', null) || LS.get('resiwa.db', null);   // database ResiFlow — hanya DIBACA
-  var semua = [], fToko = 'semua', fStat = 'siap', fHari = 3, P = null, RW = null, BY = null, byOn = {}, UG = null, uBln = '', uMode = 'bulan';
+  var semua = [], fToko = 'semua', fStat = 'semua', fHari = 3, P = null, RW = null, BY = null, byOn = {}, UG = null, uBln = '', uMode = 'bulan';
   var TGR = ['MAXGUARD', 'GLLAZIO'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1125,12 +1133,19 @@ var Core = (function () {
       return (fToko === 'semua' || x.grup === fToko) && okStat;
     });
     if (fStat === 'instan' || fStat === 'semua') l.sort(function (a, b) { return (b.instan ? 1 : 0) - (a.instan ? 1 : 0) || (a.instan && b.instan ? (sisaMenit(a.o) || 9e9) - (sisaMenit(b.o) || 9e9) : 0); });
-    $('orders').innerHTML = l.length ? l.map(function (x, i) {
+    var kartu = function (x, i) {
       if (x.instan) return kartuInstan(x, i);
       return '<button class="oc" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
         '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' +
         '<div class="meta">' + pill(x) + '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span></div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
+    };
+    // dua bagian: sudah diatur pengiriman (resi/driver sudah ada) vs belum diatur
+    var sudahAtur = function (x) { return x.o.status === 'READY_TO_SHIP' || !!x.resi; };
+    var grup = [['Sudah diatur pengiriman', 'ok', l.filter(sudahAtur)], ['Belum diatur pengiriman', 'no', l.filter(function (x) { return !sudahAtur(x); })]];
+    var n = 0;
+    $('orders').innerHTML = l.length ? grup.filter(function (g) { return g[2].length; }).map(function (g) {
+      return '<div class="grp ' + g[1] + '"><b>' + g[0] + '</b><span class="num">' + g[2].length + '</span></div>' + g[2].map(function (x) { return kartu(x, n++); }).join('');
     }).join('') : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
     $('orders').querySelectorAll('.oc,.ic').forEach(function (b) { b.onclick = function () { asalZoom(b); buka(semua[+b.dataset.i]); }; });
   }
@@ -1155,7 +1170,7 @@ var Core = (function () {
     msg($('l-msg'), 'info', 'Mengambil pesanan dari Ginee…');
     return api({ action: 'pesanan', hari: fHari }).then(function (d) {
       semua = d.pesanan.map(siapkan); msg($('l-msg')); setTimeout(cekInstanBaru, 0); setTimeout(bacaAI, 0);
-      if (pertama) { pertama = false; if (semua.some(function (x) { return x.instan; })) fStat = 'instan'; }
+      if (pertama) pertama = false;
       if (!db) msg($('l-msg'), 'warn', 'Database ResiFlow belum dimuat — isi URL &amp; PIN ResiFlow di Lainnya › Pengaturan.');
       render();
     }).catch(function (e) { msg($('l-msg'), 'err', esc(e.message)); });
@@ -1805,7 +1820,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'a024b8b738';
+  var APP_VERSION = '511aaf3e00';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
