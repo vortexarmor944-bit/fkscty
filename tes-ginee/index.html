@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#B26A00">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ResiFlow Tes">
 <title>ResiFlow Tes Ginee</title>
 <script>try{var t=localStorage.getItem('resiwa.tema');if(t==='"gelap"')document.documentElement.classList.add('dark');else if(t==='"terang"')document.documentElement.classList.add('light')}catch(e){}</script>
 <style>
@@ -461,6 +465,8 @@ html.dark .ub.on .ul{color:var(--g6)}
 html.dark .ntes{color:var(--g6)}
 .ntes:active{transform:scale(.97)}
 .ntes .i{width:20px;height:20px}
+.nset.row>span{display:flex;flex-direction:column;gap:2px;padding-right:12px}
+#n-hp-info{font-weight:500;font-size:12px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -487,6 +493,7 @@ html.dark .ntes{color:var(--g6)}
     <div class="nset"><span>Suara</span><div class="nchips" id="n-suara"><button data-s="ding">Ding</button><button data-s="bel">Bel</button><button data-s="alarm">Alarm</button><button data-s="mati">Mati</button></div></div>
     <div class="nset row"><span>Getar <small>(Android saja)</small></span><button class="tgl" id="n-getar" role="switch" aria-label="Getar"><i></i></button></div>
     <div class="nset"><span>Cek pesanan instant/sameday tiap</span><div class="nchips" id="n-menit"><button data-m="1">1 mnt</button><button data-m="3">3 mnt</button><button data-m="5">5 mnt</button><button data-m="10">10 mnt</button></div></div>
+    <div class="nset row"><span>Notif di bar HP<small id="n-hp-info"></small></span><button class="tgl" id="n-hp" role="switch" aria-label="Notif di bar HP"><i></i></button></div>
     <button class="ntes" id="n-tes" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Tes notifikasi</button>
   </div>
   <div class="msg" id="set-msg" hidden></div>
@@ -1193,6 +1200,7 @@ var Core = (function () {
       $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengatur pengiriman… (bisa sampai 30 detik)</span></div>';
       return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…', r.status === 'SUCCESS');
+        if (r.status === 'SUCCESS') notifHP('Pengiriman berhasil diatur', judulX(ini) + ' · ' + (o.pesanan || ''), 'kirim');
         return segarkan(o);
       });
     }).catch(function (e) { if (P === ini) { tombolKirim(); msg($('d-msg'), 'err', esc(e.message)); } });
@@ -1499,15 +1507,57 @@ var Core = (function () {
   $('n-suara').querySelectorAll('button').forEach(function (b) { b.onclick = function () { NT.suara = b.dataset.s; simpanNotif(); bukaSuara(); bunyi(); }; });
   $('n-getar').onclick = function () { NT.getar = !NT.getar; simpanNotif(); if (NT.getar) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} } };
   $('n-menit').querySelectorAll('button').forEach(function (b) { b.onclick = function () { NT.menit = +b.dataset.m; simpanNotif(); jadwalCek(); toast('Pesanan dicek tiap ' + NT.menit + ' menit', true); }; });
-  $('n-tes').onclick = function () { bukaSuara(); bunyi(); toast('Contoh: 1 pesanan instant/sameday baru!'); };
-  renderNotif();
+  $('n-tes').onclick = function () { bukaSuara(); bunyi(); toast('Contoh: 1 pesanan instant/sameday baru!'); notifHP('Contoh: 1 pesanan instant/sameday baru!', '• AVANZA · HITAM · TX', 'tes'); };
+  $('n-hp').onclick = function () {
+    var iz = izinHP();
+    if (iz === 'tidak' || iz === 'denied') { renderHP(); toast(iz === 'denied' ? 'Izin ditolak, ubah di pengaturan browser' : 'Belum didukung di sini'); return; }
+    if (NT.hp && iz === 'granted') { NT.hp = false; simpanNotif(); renderHP(); return; }
+    (iz === 'granted' ? Promise.resolve('granted') : Notification.requestPermission()).then(function (h) {
+      NT.hp = h === 'granted'; simpanNotif(); renderHP();
+      if (NT.hp) notifHP('Notifikasi ResiFlow Tes aktif', 'Pesanan baru, instant/sameday, retur, dan pengiriman berhasil akan muncul di sini.', 'tes');
+    });
+  };
+  renderNotif(); renderHP();
+  /* ---------- notif di bar notifikasi HP (lewat service worker; jalan selama web terbuka/di latar) ---------- */
+  var swReg = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () {});
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  function izinHP() { return 'Notification' in window ? Notification.permission : 'tidak'; }
+  function notifHP(judul, isi, tag) {
+    if (!NT.hp || izinHP() !== 'granted') return;
+    var o = { body: isi || '', icon: '../icon-192.png', badge: '../icon-192.png', tag: tag || 'resiflow', renotify: true, vibrate: NT.getar ? [220, 120, 220] : [], silent: NT.suara === 'mati' };
+    var p = swReg ? Promise.resolve(swReg) : ('serviceWorker' in navigator ? navigator.serviceWorker.ready : Promise.reject());
+    p.then(function (r) { return r.showNotification(judul, o); }).catch(function () { try { new Notification(judul, o); } catch (e) {} });
+  }
+  function daftarJudul(list) { return list.slice(0, 4).map(function (x) { return '• ' + judulX(x); }).join('\n') + (list.length > 4 ? '\n+' + (list.length - 4) + ' lainnya' : ''); }
+  var pesSeen = LS.get('tesginee.pesananSeen', null);
+  function cekSemuaBaru() {   // semua pesanan baru (selain instant/sameday, yang punya notif sendiri)
+    var awal = !pesSeen; pesSeen = pesSeen || {};
+    var baru = semua.filter(function (x) { return !pesSeen[x.o.orderId]; });
+    baru.forEach(function (x) { pesSeen[x.o.orderId] = Date.now(); });
+    var batas = Date.now() - 14 * 864e5; Object.keys(pesSeen).forEach(function (k) { if (pesSeen[k] < batas) delete pesSeen[k]; });
+    LS.set('tesginee.pesananSeen', pesSeen);
+    var biasa = baru.filter(function (x) { return !x.instan; });
+    if (awal || !biasa.length) return;
+    notifHP(biasa.length + ' pesanan baru', daftarJudul(biasa), 'pesanan');
+    toast(biasa.length + ' pesanan baru masuk');
+  }
+  function renderHP() {
+    var iz = izinHP(), el = $('n-hp-info');
+    $('n-hp').classList.toggle('on', !!NT.hp && iz === 'granted'); $('n-hp').setAttribute('aria-checked', NT.hp && iz === 'granted' ? 'true' : 'false');
+    el.innerHTML = iz === 'tidak' ? (IOS && !STANDALONE ? 'Di iPhone: ketuk <b>Bagikan</b> → <b>Tambahkan ke Layar Utama</b>, lalu buka web tes dari ikon itu (minimal iOS 16.4).' : 'Browser ini tidak mendukung notifikasi.')
+      : iz === 'denied' ? 'Izin notifikasi ditolak. Buka pengaturan situs di browser → Notifikasi → Izinkan.'
+      : NT.hp && iz === 'granted' ? 'Aktif. Muncul selama web tes masih terbuka atau di latar.' : 'Ketuk untuk mengizinkan notifikasi di bar HP.';
+  }
   function cekInstanBaru() {
+    cekSemuaBaru();
     var baru = semua.filter(function (x) { return x.instan && !seen[x.o.orderId]; });
     if (!baru.length) return;
     baru.forEach(function (x) { seen[x.o.orderId] = Date.now(); });
     var batas = Date.now() - 7 * 864e5; Object.keys(seen).forEach(function (k) { if (seen[k] < batas) delete seen[k]; });
     LS.set('tesginee.instanSeen', seen);
     bunyi(); toast(baru.length + ' pesanan instant/sameday baru!');
+    notifHP(baru.length + ' pesanan instant/sameday baru!', daftarJudul(baru), 'instan');
   }
   var cekT = null;
   function jadwalCek() { clearInterval(cekT); cekT = setInterval(cekPesanan, (NT.menit || 5) * 60000); }
@@ -1519,7 +1569,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '7ea832c588';
+  var APP_VERSION = 'e49183540c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -1538,7 +1588,7 @@ var Core = (function () {
       var baru = RT.filter(function (x) { return !returSeen[x.o.orderId]; });
       baru.forEach(function (x) { returSeen[x.o.orderId] = Date.now(); });
       LS.set('tesginee.returSeen', returSeen);
-      if (baru.length && !pertamaKali && !diam) { bunyi(); toast(baru.length + ' retur baru — cek di Riwayat'); }
+      if (baru.length && !pertamaKali && !diam) { bunyi(); toast(baru.length + ' retur baru — cek di Riwayat'); notifHP(baru.length + ' retur baru', daftarJudul(baru), 'retur'); }
       renderRetur();
     }).catch(function () {});
   }
