@@ -474,6 +474,24 @@ html.dark .aib{color:var(--g6)}
 .aib em{display:block;font-style:normal;color:var(--warn);font-weight:600;margin-top:3px}
 .aib.ragu{background:var(--warnbg);color:var(--warn)}
 .aib.ragu b{background:var(--warn)}
+/* ===== Ketepatan AI (mode bayangan) ===== */
+#v-ai .cta.block{margin:4px 0 6px}
+.aiprog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.aiprog i{display:block;height:100%;width:0;background:var(--g8);border-radius:99px;transition:width .4s var(--ease)}
+.uhrow.ai4{grid-template-columns:repeat(4,1fr)}
+#ai-hasil .uhero{margin-top:10px}
+.aif{margin-top:14px}
+.aic{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px 14px;margin-top:10px;animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+.aic-h b{display:block;font-size:15px}
+.aic-h span{font-size:12.5px;color:var(--mut)}
+.aic-n{font-size:12.5px;color:var(--mut);margin-top:4px}
+.aic-r{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);font-size:13.5px}
+.aic-r>span{display:block;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+.aic-r>div{display:flex;gap:8px;align-items:baseline;margin-top:3px;word-break:break-word}
+.aic-r i{font-style:normal;flex:none;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;width:62px;text-align:center}
+.aic-r i.ai{background:var(--g1);color:var(--g8)}
+html.dark .aic-r i.ai{color:var(--g6)}
+.aic-r i.op{background:var(--bg);color:var(--mut)}
 </style>
 </head>
 <body>
@@ -609,6 +627,26 @@ html.dark .aib{color:var(--g6)}
   </div>
 </section>
 
+<!-- ===== KETEPATAN AI (mode bayangan) ===== -->
+<section class="view" id="v-ai" hidden>
+  <div class="top"><button class="sq" id="ai-back" aria-label="Kembali"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div style="flex:1"><div class="sub">Mode bayangan · hanya dibaca, tidak mengirim</div><h1>Ketepatan AI</h1></div></div>
+  <div class="uchips" id="ai-rentang"><button data-h="1">Hari ini</button><button class="on" data-h="7">7 hari</button><button data-h="30">30 hari</button></div>
+  <button class="cta block" id="ai-mulai">Mulai cek</button>
+  <div class="msg" id="ai-msg" hidden></div>
+  <div class="aiprog" id="ai-prog" hidden><i></i></div>
+  <div id="ai-hasil" hidden>
+    <div class="uhero">
+      <span>Cocok semua (4 isian sama)</span>
+      <b class="num" id="ai-skor">0%</b>
+      <em id="ai-sub"></em>
+      <div class="uhrow ai4"><div><span>Tipe</span><b class="num" id="ai-p-tipe">–</b></div><div><span>Varian</span><b class="num" id="ai-p-varian">–</b></div><div><span>Toko</span><b class="num" id="ai-p-toko">–</b></div><div><span>Catatan</span><b class="num" id="ai-p-catatan">–</b></div></div>
+    </div>
+    <div class="uchips aif" id="ai-filter"></div>
+    <div class="list" id="ai-list"></div>
+    <p class="ufoot">Dicocokkan lewat No. Resi / No. Pesanan dengan Laporan ResiFlow. Tahun dan urutan kata diabaikan saat membandingkan tipe.</p>
+  </div>
+</section>
+
 <!-- ===== LAINNYA ===== -->
 <section class="view" id="v-more" hidden>
   <div class="top"><div style="flex:1"><div class="sub">ResiFlow Tes Ginee</div><h1>Lainnya</h1></div></div>
@@ -616,6 +654,7 @@ html.dark .aib{color:var(--g6)}
     <a class="mi" href="../"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg><div><b>Scan foto resi, input manual, Tangerang</b><span>Buka ResiFlow utama</span></div></a>
     <button class="mi" id="m-set"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><div><b>Pengaturan</b><span>Server tes, PIN, dan database ResiFlow</span></div></button>
     <button class="mi" id="m-label"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><div><b>Unduh semua label (cadangan)</b><span id="m-label-info">Semua label resi yang sudah keluar, jadi satu PDF</span></div></button>
+    <button class="mi" id="m-ai"><svg class="i" viewBox="0 0 24 24"><path d="M4 12.5l4.5 4.5L20 6"/><path d="M4 6h7M4 9h4"/></svg><div><b>Cek ketepatan AI</b><span>Mode bayangan: caption AI vs yang dikirim operator</span></div></button>
     <button class="mi" id="m-db"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><div><b>Muat ulang database</b><span id="m-db-info">Toko, mobil, warna dari ResiFlow</span></div></button>
   </div>
 </section>
@@ -839,13 +878,13 @@ var Core = (function () {
   document.querySelectorAll('.btn-tema').forEach(function (b) { b.onclick = function () { tema(document.documentElement.classList.contains('dark') ? 'terang' : 'gelap'); }; });
 
   /* ---------- navigasi ---------- */
-  var URUT = ['v-home', 'v-hist', 'v-uang', 'v-kal', 'v-more'], viewNow = 'v-home';
+  var URUT = ['v-home', 'v-hist', 'v-uang', 'v-kal', 'v-more', 'v-ai'], viewNow = 'v-home';
   function go(id, back) {
     if (back === undefined && URUT.indexOf(id) >= 0 && URUT.indexOf(viewNow) >= 0) back = URUT.indexOf(id) < URUT.indexOf(viewNow);
     viewNow = id;
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== id; v.classList.toggle('back', !!back); v.style.transform = ''; });
     $('nav').hidden = id === 'v-set';
-    $('nav').classList.toggle('hide', id === 'v-detail');
+    $('nav').classList.toggle('hide', id === 'v-detail' || id === 'v-ai');
     document.querySelectorAll('.nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === id); });
     var aktifNav = document.querySelector('.nav button.on'); if (aktifNav) requestAnimationFrame(function () { taruhGelembung(aktifNav, true); });
     window.scrollTo(0, 0);
@@ -1404,6 +1443,99 @@ var Core = (function () {
     };
   });
 
+  /* ---------- mode bayangan: caption AI vs yang dikirim operator (Laporan ResiFlow). Hanya membaca. ---------- */
+  var AIC = { h: 7, hasil: null, f: 'semua' };
+  $('m-ai').onclick = function () { go('v-ai'); };
+  $('ai-back').onclick = function () { go('v-more', true); };
+  $('ai-rentang').querySelectorAll('button').forEach(function (b) { b.onclick = function () { AIC.h = +b.dataset.h; $('ai-rentang').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  function aiProg(p) { $('ai-prog').hidden = p == null; if (p != null) $('ai-prog').firstChild.style.width = Math.round(p * 100) + '%'; }
+  function jeda(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function aiBatch(list, maks, kabar) {   // baca AI untuk pesanan yang belum ada hasilnya, 10 per panggilan, berurutan
+    var antre = list.filter(function (x) { return !AI[x.o.orderId]; }), n = Math.min(maks, Math.ceil(antre.length / 10)), i = 0;
+    function satu() {
+      if (i >= n) return Promise.resolve(antre.length - n * 10 > 0 ? antre.length - n * 10 : 0);
+      var batch = antre.slice(i * 10, i * 10 + 10); kabar(i, n);
+      return rf({ action: 'bacaPesanan', pesanan: batch.map(function (x) { return { id: x.o.orderId, catatan: x.o.catatan || '', items: x.o.items.map(function (it) { return { judul: it.judul, variasi: it.variasi }; }) }; }) })
+        .then(function (j) { var now = Date.now(); Object.keys(j.hasil || {}).forEach(function (id) { j.hasil[id].t = now; AI[id] = j.hasil[id]; }); LS.set('tesginee.ai', AI); })
+        .then(function () { i++; return i < n ? jeda(3500).then(satu) : satu(); });
+    }
+    return satu();
+  }
+  function nT(s) {   // tipe: tanpa nomor urut, "(n pcs)", tahun 4 digit; urutan kata diabaikan
+    return String(s || '').toUpperCase().replace(/\(\s*\d+\s*PCS\s*\)/g, '').replace(/^\s*\d+\.\s*/, '').replace(/\b(19|20)\d\d\b/g, ' ')
+      .replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(String).sort().join(' ');
+  }
+  function nW(s) { return String(s || '').toUpperCase().replace(/\*/g, '').replace(/^\s*\d+\.\s*/, '').replace(/\+\s*[A-Z]+\s*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+  function baris(s) { return String(s || '').split('\n').map(function (t) { return t.trim(); }).filter(String); }
+  function samaList(a, b, f) { a = a.map(f).sort(); b = b.map(f).sort(); return a.length === b.length && a.every(function (v, i) { return v === b[i]; }); }
+  function samaCatatan(a, b) {
+    var w = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(function (x) { return x.length > 2; }); };
+    var A = w(a), B = w(b); if (!A.length && !B.length) return true; if (!A.length || !B.length) return false;
+    var kecil = A.length < B.length ? A : B, besar = A.length < B.length ? B : A;
+    return kecil.filter(function (x) { return besar.indexOf(x) >= 0; }).length / kecil.length >= 0.5;
+  }
+  function bandingkan(x, r) {
+    var aiTipe = x.items.map(function (it) { return it.mobil; }), aiWarna = x.items.map(function (it) { return it.warna; });
+    var opTipe = baris(r.tipe), opWarna = baris(r.varian), opToko = String(r.toko).split(' - ')[0].trim();
+    var beda = {};
+    if (!samaList(aiTipe, opTipe, nT)) beda.tipe = [aiTipe.join(' + '), opTipe.map(function (t) { return t.replace(/^\s*\d+\.\s*/, ''); }).join(' + ')];
+    if (!samaList(aiWarna, opWarna, nW)) beda.varian = [aiWarna.join(' + '), opWarna.map(function (t) { return t.replace(/^\s*\d+\.\s*/, ''); }).join(' + ')];
+    if (String(x.kodeToko || '').toUpperCase() !== opToko.toUpperCase()) beda.toko = [x.kodeToko || '–', opToko];
+    if (!samaCatatan(x.catatan, r.catatan)) beda.catatan = [x.catatan || '–', r.catatan || '–'];
+    return beda;
+  }
+  $('ai-mulai').onclick = function () {
+    var h = AIC.h, btn = $('ai-mulai'), daftar, idx = {};
+    btn.disabled = true; $('ai-hasil').hidden = true; aiProg(0.05);
+    msg($('ai-msg'), 'info', 'Mengambil pesanan ' + (h === 1 ? 'hari ini' : h + ' hari') + ' dari Ginee…');
+    Promise.all([api({ action: 'pesanan', hari: h, semua: true }), rf({ action: 'laporanRentang', hari: h })]).then(function (res) {
+      res[1].baris.forEach(function (r) { if (r.resi) idx['R' + r.resi.toUpperCase().trim()] = r; if (r.pesanan) idx['P' + r.pesanan.toUpperCase().trim()] = r; });
+      daftar = res[0].pesanan.map(siapkan).filter(function (x) { return !x.instan; }).map(function (x) {
+        x.lap = idx['R' + String(x.resi || '').toUpperCase().trim()] || idx['P' + String(x.o.pesanan || '').toUpperCase().trim()] || null; return x;
+      });
+      var ketemu = daftar.filter(function (x) { return x.lap; });
+      aiProg(0.15);
+      return aiBatch(ketemu, 20, function (i, n) { msg($('ai-msg'), 'info', 'AI membaca pesanan… ' + (i + 1) + '/' + n); aiProg(0.15 + 0.8 * i / n); })
+        .then(function (sisa) { return { ketemu: ketemu, sisa: sisa }; });
+    }).then(function (o) {
+      o.ketemu.forEach(function (x) { terapkanAI(x); });
+      var dinilai = o.ketemu.filter(function (x) { return x.ai; });
+      dinilai.forEach(function (x) { x.beda = bandingkan(x, x.lap); });
+      AIC.hasil = { daftar: daftar, dinilai: dinilai, sisa: o.sisa };
+      aiProg(null); msg($('ai-msg'), o.sisa ? 'warn' : '', o.sisa ? o.sisa + ' pesanan belum dibaca AI (dibatasi supaya kuota Gemini aman). Tekan <b>Mulai cek</b> lagi untuk melanjutkan.' : '');
+      renderAIC();
+    }).catch(function (e) { aiProg(null); msg($('ai-msg'), 'err', /Aksi tidak dikenal/.test(e.message) ? 'Server belum diperbarui untuk mode bayangan.' : esc(e.message)); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Cek ulang'; });
+  };
+  function renderAIC() {
+    var H = AIC.hasil; if (!H) return;
+    var d = H.dinilai, n = d.length || 1, hit = function (k) { return d.filter(function (x) { return !x.beda[k]; }).length; };
+    var pc = function (v) { return d.length ? Math.round(v / n * 100) + '%' : '–'; };
+    var semuaCocok = d.filter(function (x) { return !Object.keys(x.beda).length; }).length;
+    $('ai-hasil').hidden = false;
+    hitungPersen($('ai-skor'), d.length ? semuaCocok / n * 100 : 0);
+    $('ai-sub').textContent = d.length + ' pesanan dibandingkan · ' + H.daftar.filter(function (x) { return !x.lap; }).length + ' tidak ketemu di Laporan';
+    ['tipe', 'varian', 'toko', 'catatan'].forEach(function (k) { $('ai-p-' + k).textContent = pc(hit(k)); });
+    var F = [['semua', 'Semua beda'], ['tipe', 'Tipe'], ['varian', 'Varian'], ['toko', 'Toko'], ['catatan', 'Catatan']];
+    $('ai-filter').innerHTML = F.map(function (f) {
+      var jml = f[0] === 'semua' ? d.length - semuaCocok : d.length - hit(f[0]);
+      return '<button data-f="' + f[0] + '" class="' + (AIC.f === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + jml + '</button>';
+    }).join('');
+    $('ai-filter').querySelectorAll('button').forEach(function (b) { b.onclick = function () { AIC.f = b.dataset.f; renderAIC(); }; });
+    var L = d.filter(function (x) { return AIC.f === 'semua' ? Object.keys(x.beda).length : x.beda[AIC.f]; });
+    var NM = { tipe: 'Tipe mobil', varian: 'Varian warna', toko: 'Kode toko', catatan: 'Catatan' };
+    $('ai-list').innerHTML = L.length ? L.map(function (x, i) {
+      return '<div class="aic" style="--i:' + Math.min(i, 12) + '"><div class="aic-h"><b>' + esc(x.lap.tipe.split('\n')[0].replace(/^\s*\d+\.\s*/, '') || judulX(x)) + '</b><span>' + esc(x.kodeToko || '?') + ' · ' + esc(x.lap.tgl.slice(8) + '/' + x.lap.tgl.slice(5, 7)) + ' · ' + esc(x.resi || x.o.pesanan) + '</span></div>' +
+        (x.o.catatan ? '<div class="aic-n">Catatan pembeli: “' + esc(x.o.catatan) + '”</div>' : '') +
+        '<div class="aic-n">' + esc(x.o.items.map(function (it) { return it.variasi; }).join(' + ')) + '</div>' +
+        Object.keys(x.beda).map(function (k) { return '<div class="aic-r"><span>' + NM[k] + '</span><div><i class="ai">AI</i>' + esc(x.beda[k][0]) + '</div><div><i class="op">Operator</i>' + esc(x.beda[k][1]) + '</div></div>'; }).join('') + '</div>';
+    }).join('') : '<div class="note empty">' + (d.length ? 'Tidak ada yang beda di bagian ini 🎉' : 'Belum ada pesanan yang bisa dibandingkan.') + '</div>';
+  }
+  function hitungPersen(el, ke) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = Math.round(ke) + '%'; return; }
+    var t0 = performance.now(); (function f(t) { var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(ke * e) + '%'; if (p < 1) requestAnimationFrame(f); })(t0);
+  }
+
   /* ---------- kalkulator bayar supplier (rekapBayar, hanya dibaca) ---------- */
   var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   function byK(n) { return (n / 1000).toLocaleString('id-ID') + 'k'; }
@@ -1619,7 +1751,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '5e7a1a6ce9';
+  var APP_VERSION = '6822143e51';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
