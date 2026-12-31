@@ -334,6 +334,16 @@ html.dark .nav{background:rgba(8,28,21,.55)}
 .nav button.on,.nav button.hover{color:#FFFFFF}
 .bubble,.nav.drag .bubble{background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.nav,html.dark .nav{background:rgba(20,81,61,.9)}}
+.nav{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 14px 30px -16px rgba(16,35,27,.45)}
+html.dark .nav{background:rgba(30,40,36,.45);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 14px 30px -16px rgba(0,0,0,.7)}
+.nav button,.nav button.hover{color:#3F5A4E}
+html.dark .nav button,html.dark .nav button.hover{color:#B7CBC2}
+.nav button.on,html.dark .nav button.on{color:#FFFFFF}
+.bubble,.nav.drag .bubble{background:rgba(20,81,61,.9);border:0;box-shadow:0 6px 14px -6px rgba(20,81,61,.7)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.nav{background:rgba(255,255,255,.92)}html.dark .nav{background:rgba(30,40,36,.94)}}
+.nav button.hover,html.dark .nav button.hover{color:#FFFFFF}
+.nav.drag button.on:not(.hover){color:#3F5A4E}
+html.dark .nav.drag button.on:not(.hover){color:#B7CBC2}
 </style>
 </head>
 <body>
@@ -1219,7 +1229,7 @@ var Core = (function () {
   }, 5 * 60000);
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '671e19e173';
+  var APP_VERSION = '0ae58d7de8';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
