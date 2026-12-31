@@ -565,6 +565,17 @@ html.dark .osort{color:var(--g6)}
 .opanes{overflow-y:hidden;transition:height .3s ease}
 .otabs.osolo{justify-content:flex-end}
 .olist{display:flex;flex-direction:column;gap:12px}
+/* logo toko */
+.cat.adalogo .badge{width:44px;height:44px;background:#fff;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.cat .badge img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--g1)}
+.lrow:last-child{border-bottom:0}
+.lbadge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--g1);color:var(--g8);flex:none;overflow:hidden}
+.lbadge img{width:100%;height:100%;object-fit:contain;background:#fff}
+.lnm{flex:1;font-weight:600;min-width:0}
+.lbtn{border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--g1);color:var(--g8)}
+.lbtn.lhapus{background:transparent;color:#b3261e}
+.cat.adalogo{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -593,6 +604,11 @@ html.dark .osort{color:var(--g6)}
     <div class="nset"><span>Cek pesanan instant/sameday tiap</span><div class="nchips" id="n-menit"><button data-m="1">1 mnt</button><button data-m="3">3 mnt</button><button data-m="5">5 mnt</button><button data-m="10">10 mnt</button></div></div>
     <div class="nset row"><span>Notif di bar HP<small id="n-hp-info"></small></span><button class="tgl" id="n-hp" role="switch" aria-label="Notif di bar HP"><i></i></button></div>
     <button class="ntes" id="n-tes" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Tes notifikasi</button>
+  </div>
+  <div class="form" id="g-logo">
+    <div class="sub">Logo toko — hanya di HP ini, langsung tersimpan</div>
+    <div id="logo-list"></div>
+    <input type="file" id="logo-file" accept="image/*" hidden>
   </div>
   <div class="msg" id="set-msg" hidden></div>
   <button class="cta block" id="btn-set">Simpan &amp; tes koneksi</button>
@@ -1016,6 +1032,7 @@ var Core = (function () {
     var r = LS.get('resiwa.cfg', null) || {};
     $('g-url').value = (cfg && cfg.url) || ''; $('g-pin').value = (cfg && cfg.pin) || ''; $('g-op').value = (cfg && cfg.operator) || r.operator || '';
     $('g-rurl').value = (cfg && cfg.rurl) || r.url || ''; $('g-rpin').value = (cfg && cfg.rpin) || r.pin || '';
+    renderLogoSet();
     $('btn-set-back').hidden = !cfg; go('v-set');
   }
   $('m-set').onclick = bukaSet;
@@ -1151,6 +1168,38 @@ var Core = (function () {
     var toko = {}; semua.forEach(function (x) { toko[x.o.toko] = 1; });
     $('b-sub').textContent = semua.length + ' pesanan dari Ginee · ' + Object.keys(toko).length + ' toko';
   }
+  /* ---------- logo toko (per HP, localStorage) ---------- */
+  function logoToko(k) { return LS.get('tesginee.logo.' + k, ''); }
+  var logoUntuk = '';
+  function renderLogoSet() {
+    var g = {}; semua.forEach(function (x) { g[x.grup] = 1; });
+    try { for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk.indexOf('tesginee.logo.') === 0) g[kk.slice(14)] = 1; } } catch (e) {}
+    var keys = Object.keys(g).sort();
+    $('logo-list').innerHTML = keys.length ? keys.map(function (k) {
+      var lg = logoToko(k);
+      return '<div class="lrow"><span class="lbadge">' + (lg ? '<img src="' + lg + '" alt="">' : esc(k.split(' ')[0])) + '</span><span class="lnm">' + esc(k) + '</span>' +
+        '<button type="button" class="lbtn" data-k="' + esc(k) + '">' + (lg ? 'Ganti' : 'Pilih logo') + '</button>' +
+        (lg ? '<button type="button" class="lbtn lhapus" data-h="' + esc(k) + '">Hapus</button>' : '') + '</div>';
+    }).join('') : '<div class="note">Toko muncul di sini setelah pesanan dari Ginee termuat.</div>';
+    $('logo-list').querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { logoUntuk = b.dataset.k; $('logo-file').value = ''; $('logo-file').click(); }; });
+    $('logo-list').querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { try { localStorage.removeItem('tesginee.logo.' + b.dataset.h); } catch (e) {} renderLogoSet(); renderCats(); }; });
+  }
+  $('logo-file').onchange = function () {
+    var f = this.files && this.files[0]; if (!f || !logoUntuk) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var S = 160, c = document.createElement('canvas'); c.width = c.height = S;
+        var r = Math.min(S / im.width, S / im.height), w = im.width * r, h = im.height * r;
+        c.getContext('2d').drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+        LS.set('tesginee.logo.' + logoUntuk, c.toDataURL('image/png'));
+        renderLogoSet(); renderCats();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
   function renderCats() {
     var g = {}; semua.forEach(function (x) { g[x.grup] = (g[x.grup] || 0) + 1; });
     var keys = Object.keys(g).sort();
@@ -1159,7 +1208,8 @@ var Core = (function () {
       '</span>Semua<span class="ct num">' + semua.length + ' pesanan</span></button>';
     html += keys.map(function (k) {
       var kode = k.split(' ')[0], pl = k.slice(kode.length + 1);
-      return '<button class="cat' + (fToko === k ? ' on' : '') + '" data-s="' + esc(k) + '"><span class="badge">' + esc(kode) + '</span>' + esc(pl) + '<span class="ct num">' + g[k] + ' pesanan</span></button>';
+      var lg = logoToko(k);
+      return '<button class="cat' + (fToko === k ? ' on' : '') + (lg ? ' adalogo' : '') + '" data-s="' + esc(k) + '"><span class="badge">' + (lg ? '<img src="' + lg + '" alt="">' : esc(kode)) + '</span>' + (lg ? esc(kode) + ' · ' : '') + esc(pl) + '<span class="ct num">' + g[k] + ' pesanan</span></button>';
     }).join('');
     $('cats').innerHTML = html;
     $('cats').querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { fToko = b.dataset.s; renderCats(); renderOrders(); }; });
@@ -1887,7 +1937,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'f101aeddee';
+  var APP_VERSION = '87ea216b6c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
