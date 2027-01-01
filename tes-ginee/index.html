@@ -761,6 +761,9 @@ html.dark .tb-pil{color:var(--stb)}
 /* logo ResiFlow besar di latar kartu Hari ini, gradasi terbalik */
 .banner .cover.logo{right:-58px;top:-46px;width:280px;opacity:1}
 .banner>h2,.banner>p,.banner .stats{position:relative;z-index:1}
+/* tombol urut di baris judul daftar */
+.sec .osort{margin:0}
+.sec{align-items:center}
 </style>
 </head>
 <body>
@@ -820,7 +823,7 @@ html.dark .tb-pil{color:var(--stb)}
   </div>
   <div class="pilrow"><div class="tgr-box" id="tgr-box"></div><button class="toko-pil" id="toko-pil" aria-expanded="false"></button></div>
   <div class="cats-wrap tutup" id="cats-wrap"><div class="cats" id="cats"></div></div>
-  <div class="sec"><h3 id="sec-title">Siap dikirim ke supplier</h3><a href="#" id="see-all">Lihat semua</a></div>
+  <div class="sec"><h3 id="sec-title">Siap dikirim ke supplier</h3><button class="osort" id="o-sort" hidden></button></div>
   <div class="msg" id="l-msg" hidden></div>
   <div class="list" id="orders"></div>
 </section>
@@ -1523,10 +1526,11 @@ var Core = (function () {
       });
     };
     $('orders').innerHTML = l.length ?
-      '<div class="otabs osolo"><button class="osort" id="o-sort">' + ikon('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>') + (uUrut === 'baru' ? 'Terbaru' : 'Terlama') + '</button></div>' +
       '<div class="olist">' + urut(l).map(kartu).join('') + '</div>'
       : '<div class="note empty">' + (semua.length ? 'Tidak ada pesanan di bagian ini.' : 'Belum ada pesanan siap kirim dalam ' + fHari + ' hari terakhir.') + '</div>';
-    if ($('o-sort')) $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
+    $('o-sort').hidden = !l.length;
+    $('o-sort').innerHTML = ikon('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>') + (uUrut === 'baru' ? 'Terbaru' : 'Terlama');
+    $('o-sort').onclick = function () { uUrut = uUrut === 'baru' ? 'lama' : 'baru'; LS.set('tesginee.urut', uUrut); renderOrders(); };
     $('orders').querySelectorAll('.oc,.ic').forEach(function (b) { b.onclick = function () { asalZoom(b); buka(semua[+b.dataset.i]); }; });
   }
   function kartuInstan(x, i) {
@@ -1565,7 +1569,6 @@ var Core = (function () {
     b.onclick = function () { if (b.dataset.f === 'terkirim') { go('v-hist'); return; }
       fStat = b.dataset.f; renderBanner(); renderOrders(); };
   });
-  $('see-all').onclick = function (e) { e.preventDefault(); fStat = 'semua'; fToko = 'semua'; render(); };
   // ada instant/sameday saat pertama dibuka → langsung tampilkan
   var pertama = true;
 
@@ -2471,7 +2474,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '78fe4c8d82';
+  var APP_VERSION = '4cf895bd6b';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
