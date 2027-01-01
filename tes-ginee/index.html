@@ -872,6 +872,16 @@ html.dark .rtrow .hbd{background:rgba(226,75,74,.18);color:#F7C1C1}
 .rtwa svg{width:18px;height:18px}
 #retur-list{display:flex;flex-direction:column;gap:8px}
 .rtop{justify-content:flex-start!important;text-align:left}
+/* halaman retur gaya A */
+.rtcard{position:relative;overflow:hidden;border-radius:22px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,#B03A3A 0%,#8A2B2B 55%,#5E1C1C 100%);box-shadow:0 14px 30px -16px rgba(110,31,31,.7);margin-bottom:12px}
+.rtcard>span{font-size:12.5px;color:#FFD9D9}
+.rtcard>b{display:block;font-size:30px;line-height:1.15}
+.rtchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rtchips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:4px 10px;font-size:12px;font-weight:600}
+.rtchips b{margin-left:5px;color:#FFD9D9}
+.rtrow{width:100%;border:0;text-align:left;font:inherit;color:inherit}
+.pill.rtp{background:#FCEBEB;color:#A32D2D}
+html.dark .pill.rtp{background:rgba(226,75,74,.18);color:#F7C1C1}
 </style>
 </head>
 <body>
@@ -998,7 +1008,8 @@ html.dark .rtrow .hbd{background:rgba(226,75,74,.18);color:#F7C1C1}
 
 <!-- ===== KALKULATOR ===== -->
 <section class="view pull" id="v-retur" hidden>
-  <div class="dtop rtop"><button class="sq" id="rt-back" aria-label="Kembali"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1>Retur</h1><div class="sub" id="retur-n">–</div></div></div>
+  <div class="dtop rtop"><button class="sq" id="rt-back" aria-label="Kembali"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Retur</h1></div>
+  <div class="rtcard" id="retur-n"><span>30 hari terakhir</span><b class="num">–</b></div>
   <div class="list" id="retur-list"></div>
 </section>
 
@@ -1478,7 +1489,7 @@ var Core = (function () {
   function aiRagu(x) { return !!x.ai && x.items.some(function (it) { return it.ai && it.ai.yakin === false; }); }
   function bacaAI() {
     if (!cfg || !cfg.rurl) return Promise.resolve();
-    var antre = semua.filter(function (x) { return !AI[x.o.orderId] && !aiJalan[x.o.orderId]; });
+    var antre = semua.concat(RT || []).filter(function (x) { return !AI[x.o.orderId] && !aiJalan[x.o.orderId]; });
     if (!antre.length) return Promise.resolve();
     var batch = antre.slice(0, 10); batch.forEach(function (x) { aiJalan[x.o.orderId] = 1; });
     return rf({ action: 'bacaPesanan', pesanan: batch.map(function (x) { return { id: x.o.orderId, catatan: x.o.catatan || '', items: x.o.items.map(function (it) { return { judul: it.judul, variasi: it.variasi }; }) }; }) })
@@ -1488,7 +1499,8 @@ var Core = (function () {
         var batas = now - 14 * 864e5; Object.keys(AI).forEach(function (k) { if ((AI[k].t || 0) < batas) delete AI[k]; });
         LS.set('tesginee.ai', AI);
         semua.forEach(function (x) { if (!x.ai && x !== P) terapkanAI(x); });
-        render();
+        (RT || []).forEach(function (x) { if (!x.ai) terapkanAI(x); });
+        render(); renderRetur();
         if (P && !P.ai && AI[P.o.orderId]) { terapkanAI(P); renderDet(); cap(); }
       })
       .catch(function (e) { if (!/Aksi tidak dikenal/.test(e.message)) console.warn('AI:', e.message); })
@@ -2652,7 +2664,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'df31372128';
+  var APP_VERSION = '5c7d8a8d3b';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -2672,7 +2684,7 @@ var Core = (function () {
       baru.forEach(function (x) { returSeen[x.o.orderId] = Date.now(); });
       LS.set('tesginee.returSeen', returSeen);
       if (baru.length && !pertamaKali && !diam) { bunyi(); toast(baru.length + ' retur baru — cek di Riwayat'); notifHP(baru.length + ' retur baru', daftarJudul(baru), 'retur'); }
-      renderRetur();
+      renderRetur(); bacaAI();
     }).catch(function () {});
   }
   function captionRetur(x) {
@@ -2682,9 +2694,13 @@ var Core = (function () {
     var n = RT ? RT.length : 0;
     $('h-retur-n').textContent = 'Retur · ' + (RT ? n : '–'); $('h-retur').classList.toggle('ada', n > 0);
     if (!RT) return;
-    $('retur-n').textContent = n + ' pesanan · 30 hari terakhir';
+    var g = {}; RT.forEach(function (x) { var k = x.grup || x.kodeToko || 'Lainnya'; g[k] = (g[k] || 0) + 1; });
+    $('retur-n').innerHTML = '<span>30 hari terakhir</span><b class="num">' + n + ' retur</b>' + (n ? '<div class="rtchips">' + Object.keys(g).sort().map(function (k) { return '<span>' + esc(k) + '<b class="num">' + g[k] + '</b></span>'; }).join('') + '</div>' : '');
+    var tgl = function (s) { var d = new Date(s); return isNaN(d) ? '' : 'pesan ' + d.getDate() + ' ' + BLN[d.getMonth()].slice(0, 3); };
     $('retur-list').innerHTML = n ? RT.map(function (x, i) {
-      return '<button class="hrow rtrow" data-r="' + i + '" style="--i:' + Math.min(i, 8) + '"><span class="hbd">' + esc(x.kodeToko || String(x.grup || '').split(' ')[0] || 'R') + '</span><div class="b"><div class="t">' + esc(judulX(x)) + '</div><div class="s">' + esc([x.items[0] && x.items[0].warna, x.ekspedisi || x.o.kurir, x.resi || x.o.pesanan].filter(Boolean).join(' · ')) + '</div></div>' +
+      var it = x.items[0] || {};
+      return '<button class="oc rtrow" data-r="' + i + '" style="--i:' + Math.min(i, 8) + '">' + thumb(x) + '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc([it.warna, x.ekspedisi || x.o.kurir, tgl(x.o.dibuat)].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="meta"><span class="pill rtp">' + esc(x.grup || x.kodeToko || 'Retur') + '</span></div></div>' +
         '<span class="rtwa" aria-label="Kirim ke WA">' + ikon('<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>') + '</span></button>';
     }).join('') : '<div class="note empty">Tidak ada retur dalam 30 hari terakhir.</div>';
     $('retur-list').querySelectorAll('.rtrow').forEach(function (bt) {
