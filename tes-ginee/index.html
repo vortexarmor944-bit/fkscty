@@ -725,6 +725,9 @@ html.dark .tgr-head{color:var(--stb)}
 .sdot.bdgd{background:var(--hjt)}
 .sdot.tgrd{background:var(--stb);box-shadow:0 0 0 1.5px var(--hjt) inset}
 html.dark .sdot.bdgd{background:#2f7a5b;box-shadow:0 0 0 1.5px var(--stb) inset}
+/* status ikut warna supplier: Bandung hijau tua, Tangerang stabilo */
+.meta.bdgm .pill:first-child,html.dark .meta.bdgm .pill:first-child{background:var(--hjt);color:var(--stb);border-color:transparent}
+.meta.tgrm .pill:first-child,html.dark .meta.tgrm .pill:first-child{background:var(--stb);color:var(--hjt);border-color:transparent}
 </style>
 </head>
 <body>
@@ -1469,7 +1472,7 @@ var Core = (function () {
       if (x.instan) return kartuInstan(x, i);
       return '<button class="oc' + (isTgr(x) ? ' tgr' : '') + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
         '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' + jamMasuk(x) +
-        '<div class="meta">' + pill(x) + (isTgr(x) ? '<span class="sdot tgrd" title="Tangerang"></span>' : '<span class="sdot bdgd" title="Bandung"></span><span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
+        '<div class="meta ' + (isTgr(x) ? 'tgrm' : 'bdgm') + '">' + pill(x) + (isTgr(x) ? '' : '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     };
     // satu daftar, bisa diurutkan terlama/terbaru (instant tetap paling atas)
@@ -1491,7 +1494,7 @@ var Core = (function () {
     var m = sisaMenit(x.o), s = status(x);
     return '<button class="ic' + kelasSisa(m) + (isTgr(x) ? ' tgr' : '') + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
       '<div class="body"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(x.layanan + ' · ' + (x.kodeToko || '?') + ' ' + x.plat) + '</div>' + jamMasuk(x) +
-      '<div class="meta"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span>' + (isTgr(x) ? '<span class="sdot tgrd" title="Tangerang"></span>' : '<span class="sdot bdgd" title="Bandung"></span>') + '</div></div>' +
+      '<div class="meta ' + (isTgr(x) ? 'tgrm' : 'bdgm') + '"><span class="pill ' + (s === 'belum' ? 'err' : s === 'cek' ? 'warn' : '') + '">' + (s === 'belum' ? 'Atur driver dulu' : s === 'cek' ? 'Isian kosong' : 'Siap kirim') + '</span></div></div>' +
       '<div class="cnt"><b class="num" data-cd="' + x.o.orderId + '">' + esc(teksSisa(m)) + '</b><span>batas kirim</span></div></button>';
   }
   // hitung mundur berjalan (tiap 30 detik)
@@ -2425,7 +2428,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'c8345b2adc';
+  var APP_VERSION = 'df7bdaf986';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
