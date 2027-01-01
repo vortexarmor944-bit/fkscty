@@ -602,6 +602,13 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 /* centang di tengah kotak */
 .chk{padding:0;-webkit-appearance:none;appearance:none}
 .chk svg{display:block;margin:auto}
+/* jadwal jemput instant */
+.jadwal{margin:14px 0 0;padding:14px 16px;border-radius:18px;background:rgba(34,168,99,.1);display:flex;flex-direction:column;gap:2px}
+.jadwal .jl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.jadwal b{font-size:20px;color:var(--g8)}
+.jadwal small{font-size:12.5px;color:var(--mut);line-height:1.4}
+.jadwal.kosong{background:var(--g1)}
+.jadwal.kosong b{font-size:16px}
 </style>
 </head>
 <body>
@@ -672,6 +679,7 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
   </div>
   <div class="dhead"><h1 id="d-title"></h1><div class="sub" id="d-sub"></div></div>
   <div class="stage"><div class="labelcard" id="d-label"></div></div>
+  <div id="d-jadwal" hidden></div>
   <div class="msg" id="d-msg" hidden></div>
   <div class="block" id="d-instan" hidden>
     <div class="cd" id="d-cd"></div>
@@ -1391,15 +1399,32 @@ var Core = (function () {
     d.classList.add('zoom'); setTimeout(function () { d.classList.remove('zoom'); }, 450);
   }
   function buka(x) {
-    P = x; P.blob = null; $('d-slotbar').hidden = true;
+    P = x; P.blob = null; $('d-slotbar').hidden = true; $('d-jadwal').hidden = true;
     $('d-title').textContent = judulX(x);
     $('d-sub').textContent = x.o.toko + ' · ' + x.plat;
     $('d-pes').textContent = x.o.pesanan || '—';
     msg($('d-msg'));
     renderDet(); go('v-detail');
+    if (x.instan && x.o.status === 'READY_TO_SHIP') muatJadwal(x);
     if (x.instan) { if (x.o.status !== 'READY_TO_SHIP') tombolKirim(); else if (x.resi) ambilLabel(); else $('d-label').innerHTML = '<div class="awb wait"><b>' + esc(x.layanan) + '</b><span>Instant/sameday: pakai No. pesanan, tanpa label resi.</span></div>'; return; }
     if (!x.resi) { tombolKirim(); return; }
     ambilLabel();
+  }
+  function muatJadwal(x) {   // jam jemput instant yang dipilih saat atur pengiriman lewat web tes
+    var el = $('d-jadwal');
+    el.className = 'jadwal'; el.innerHTML = '<span class="jl">Jadwal jemput</span><b>Memuat' + titik() + '</b>'; el.hidden = false;
+    api({ action: 'jadwal', orderId: x.o.orderId }).then(function (j) {
+      if (P !== x) return;
+      if (j && j.teks) {
+        var m = /(\d{1,2}[:.]\d{2})\s*-\s*(\d{1,2}[:.]\d{2})\s+(\d{2})-(\d{2})-(\d{4})/.exec(j.teks), teks = j.teks;
+        if (m) teks = m[1].replace(':', '.') + '–' + m[2].replace(':', '.') + ' · ' + (+m[3]) + ' ' + new Date(+m[5], +m[4] - 1, +m[3]).toLocaleString('id-ID', { month: 'short' });
+        else if (/now|sekarang/i.test(j.teks)) teks = 'Sekarang (saat diatur, ' + jamTgl(new Date(j.waktu).toISOString()) + ')';
+        el.innerHTML = '<span class="jl">Jadwal jemput</span><b>' + esc(teks) + '</b><small>Dipilih di web tes' + (j.op ? ' oleh ' + esc(j.op) : '') + '. Kalau Shopee menjadwalkan ulang, cek di aplikasi Shopee.</small>';
+      } else {
+        el.className = 'jadwal kosong';
+        el.innerHTML = '<span class="jl">Jadwal jemput</span><b>Tidak tercatat</b><small>Pengiriman tidak diatur lewat web tes. Lihat jamnya di aplikasi Shopee → Lihat Rincian Pickup.</small>';
+      }
+    }).catch(function () { if (P === x) el.hidden = true; });
   }
   function ambilLabel() {
     var ini = P;
@@ -1526,7 +1551,7 @@ var Core = (function () {
         '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
         (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim();
       $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengatur pengiriman' + titik() + ' (bisa sampai 30 detik)</span></div>';
-      return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id, pickupTimeId: slot ? slot.id : '', addressId: slot ? d.alamatId : '' }).then(function (r) {
+      return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id, pickupTimeId: slot ? slot.id : '', addressId: slot ? d.alamatId : '', pickupTeks: slot ? slot.teks : '', operator: (cfg && cfg.operator) || '' }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…', r.status === 'SUCCESS');
         if (r.status === 'SUCCESS') notifHP('Pengiriman berhasil diatur', judulX(ini) + ' · ' + (o.pesanan || ''), 'kirim');
         return segarkan(o);
@@ -1992,7 +2017,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'a2974bf197';
+  var APP_VERSION = '005d0d51ec';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
