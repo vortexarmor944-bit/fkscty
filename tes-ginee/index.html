@@ -771,9 +771,34 @@ html.dark .tb-pil{color:var(--stb)}
 .tema-seg button svg{width:16px;height:16px}
 .tema-seg button.on{color:var(--stb)}
 html.dark .tema-seg .knob{background:#2f7a5b}
+/* pembuka: logo ResiFlow lalu menyusut jadi kartu Hari ini */
+.splash{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1E7A57 0%,#14513D 58%,#0E3B2D 100%);transition:opacity .3s ease}
+.splash.pudar{opacity:0;pointer-events:none}
+.sp-lg{position:absolute;left:50%;top:42%;width:96px;height:96px;margin:-48px 0 0 -48px;transform-origin:0 0}
+.sp-lg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sp-gr{opacity:0;transition:opacity .5s ease .2s}
+.sp-wh{transition:opacity .5s ease .2s}
+.sp-wh path{stroke-dasharray:1 1;animation:spDraw .9s cubic-bezier(.22,1,.36,1) both}
+.sp-wh path:nth-child(2){animation-delay:.55s;animation-duration:.4s}
+.sp-wh path:nth-child(3){animation-delay:.8s;animation-duration:.3s}
+.splash.susut .sp-gr{opacity:1}.splash.susut .sp-wh{opacity:0}
+.sp-nm{position:absolute;left:0;right:0;top:calc(42% + 66px);text-align:center;overflow:hidden;transition:opacity .25s}
+.sp-nm span{display:inline-block;color:#fff;font:700 30px/1.2 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;animation:spNaik .5s cubic-bezier(.22,1,.36,1) .9s both}
+.sp-nm em{font-style:normal;color:#3DDC97}
+.sp-by{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.12em;text-transform:uppercase;animation:spMuncul .5s ease 1.1s both;transition:opacity .25s}
+.splash.susut .sp-nm,.splash.susut .sp-by{opacity:0}
+@keyframes spDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes spNaik{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes spMuncul{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sp-wh path,.sp-nm span,.sp-by{animation:none}}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="sp-lg"><svg class="sp-gr" viewBox="0 0 512 512"><defs><linearGradient id="spG" gradientUnits="userSpaceOnUse" x1="420" y1="100" x2="150" y2="420"><stop offset="0" stop-color="#25895F"/><stop offset="1" stop-color="#14513D"/></linearGradient></defs><path d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="url(#spG)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path d="M244 280c44 6 76 44 104 92" fill="none" stroke="url(#spG)" stroke-width="50" stroke-linecap="round"/><path d="M300 386l58 6 18-56" fill="none" stroke="url(#spG)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="sp-wh" viewBox="0 0 512 512"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="sp-nm"><span>Resi<em>Flow</em></span></div>
+  <div class="sp-by">by fkscty</div>
+</div>
 <div class="app">
 <div class="demo tes">MODE TES · Ginee · tidak dicatat ke mana-mana</div>
 <button class="upd" id="upd" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><span><b>Ada versi baru.</b> Ketuk di sini untuk memperbarui.</span></button>
@@ -2486,7 +2511,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '6cfa67f0ae';
+  var APP_VERSION = 'f3768dc42f';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -2596,6 +2621,33 @@ var Core = (function () {
     }
   }
   if (cfg && cfg.url) mulai(); else bukaSet();
+
+  /* ---------- pembuka: logo tergambar lalu menyusut jadi kartu Hari ini ---------- */
+  (function () {
+    var sp = $('splash'); if (!sp) return;
+    var t0 = Date.now(), pelan = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function hapus() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
+    function pudar() { sp.classList.add('pudar'); setTimeout(hapus, 350); }
+    function susut() {
+      var b = document.querySelector('#v-home:not([hidden]) .banner'), c = b && b.querySelector('.cover.logo');
+      if (!b || !c || pelan) { pudar(); return; }
+      var L = sp.querySelector('.sp-lg'), l = L.getBoundingClientRect(), mulai = performance.now(), D = 800;
+      var ease = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      sp.classList.add('susut');
+      (function langkah(now) {
+        var p = Math.min(1, (now - mulai) / D), q = ease(p);
+        var r = b.getBoundingClientRect(), k = c.getBoundingClientRect();
+        var W = document.documentElement.clientWidth, H = window.innerHeight;
+        sp.style.clipPath = 'inset(' + (r.top * q) + 'px ' + ((W - r.right) * q) + 'px ' + ((H - r.bottom) * q) + 'px ' + (r.left * q) + 'px round ' + (26 * q) + 'px)';
+        L.style.transform = 'translate(' + ((k.left - l.left) * q) + 'px,' + ((k.top - l.top) * q) + 'px) scale(' + (1 + (k.width / l.width - 1) * q) + ')';
+        if (p < 1) requestAnimationFrame(langkah); else setTimeout(pudar, 60);
+      })(mulai);
+    }
+    (function tunggu() {
+      if (Date.now() - t0 < (pelan ? 300 : 1750)) { setTimeout(tunggu, 50); return; }
+      if (document.querySelector('#v-home:not([hidden])') || Date.now() - t0 > 5000) susut(); else setTimeout(tunggu, 100);
+    })();
+  })();
 })();
 </script>
 </body>
