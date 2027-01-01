@@ -1464,7 +1464,7 @@ var Core = (function () {
       if (x.instan) return kartuInstan(x, i);
       return '<button class="oc' + (isTgr(x) ? ' tgr' : '') + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
         '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' + jamMasuk(x) +
-        '<div class="meta">' + pill(x) + (isTgr(x) ? '<span class="pill tgrp">Tangerang · Sheet</span>' : '<span class="pill bdgp">Bandung · WA</span><span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
+        '<div class="meta">' + pill(x) + (isTgr(x) ? '<span class="pill tgrp">TGR Sheet</span>' : '<span class="pill bdgp">BDG WA</span><span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     };
     // satu daftar, bisa diurutkan terlama/terbaru (instant tetap paling atas)
@@ -2420,7 +2420,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '851ec6cc5c';
+  var APP_VERSION = '941c70b3f7';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
