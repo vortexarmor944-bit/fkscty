@@ -798,6 +798,46 @@ html.dark .tema-seg .knob{background:#2f7a5b}
 @keyframes spDenyut{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .splash.susut .sp-lg{animation:none}
 .sp-gr,.sp-wh{transition:opacity .45s ease .15s}
+/* riwayat gaya B: pil ringkas, filter toko, detail dari bawah */
+.hhd{align-items:flex-end}
+.hseg{flex:none;border-radius:999px;padding:3px;width:176px}
+.hseg .knob{top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--hjt)}
+.hseg button{padding:6px 0;border-radius:999px;font-size:12.5px;font-weight:700}
+.hseg button.on{color:var(--stb)}
+.hpils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.hpil{display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--hjt);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;box-shadow:var(--sh)}
+html.dark .hpil{color:var(--ink)}
+.hpil svg{width:15px;height:15px;flex:none}
+.hcari{cursor:text;color:var(--mut);transition:flex-basis .35s cubic-bezier(.22,1,.36,1),flex-grow .35s}
+.hcari input{border:0;background:transparent;font:inherit;font-weight:600;color:var(--ink);width:44px;padding:0;outline:none;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.hcari.buka{flex:1 0 100%}
+.hcari.buka input{width:100%}
+#h-tot-wrap>.cats{padding-top:10px}
+.hinfo{display:flex;justify-content:flex-end;margin:10px 2px 4px}
+button.hrow{width:100%;border:0;text-align:left;font:inherit;color:inherit;margin:0}
+.hrow .hbd{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--okbg);color:var(--hjt);font-size:11px;font-weight:800;flex:none}
+html.dark .hrow .hbd,html.dark .hd-top .hbd{color:var(--stb)}
+.hrow .tm b{display:block;color:var(--ink);font-size:13px}
+.hd-bg{position:fixed;inset:0;z-index:70;background:rgba(6,20,15,.38);opacity:0;transition:opacity .3s ease}
+.hd-bg.on{opacity:1}
+.hd-sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-width:440px;margin:0 auto;max-height:80vh;overflow:auto;border-radius:28px 28px 0 0;background:var(--bg);padding:8px 18px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px -18px rgba(5,20,15,.6);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+.hd-sheet.on{transform:none}
+.hd-sheet .grip{display:block}
+.hd-top{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.hd-top .hbd{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--okbg);color:var(--hjt);font-size:12px;font-weight:800}
+.hd-top b{display:block;font-size:16px}
+.hd-top span{font-size:12.5px;color:var(--mut)}
+.hd-prod{display:flex;flex-direction:column;gap:8px}
+.hd-prod div{background:var(--card);border-radius:16px;padding:11px 14px;box-shadow:var(--sh)}
+.hd-prod b{display:block;font-size:14.5px}
+.hd-prod span{font-size:12.5px;color:var(--mut)}
+.hd-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.hd-kv div{background:var(--card);border-radius:14px;padding:9px 12px;box-shadow:var(--sh);min-width:0}
+.hd-kv span{display:block;font-size:11.5px;color:var(--mut)}
+.hd-kv b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.hd-salin{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:0;border-radius:16px;padding:13px;font:inherit;font-weight:800;background:var(--hjt);color:var(--stb)}
+.hd-salin svg{width:18px;height:18px}
+#h-list .hrow .tm{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
 </style>
 </head>
 <body>
@@ -913,14 +953,15 @@ html.dark .tema-seg .knob{background:#2f7a5b}
 
 <!-- ===== RIWAYAT ===== -->
 <section class="view pull" id="v-hist" hidden>
-  <div class="top"><div style="flex:1"><div class="sub">Semua HP · dari Laporan ResiFlow</div><h1>Riwayat</h1></div></div>
-  <div class="seg" id="seg"><span class="knob"></span><button class="on" data-d="0">Hari ini</button><button data-d="1">Kemarin</button></div>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Cari resi, pesanan, atau tipe mobil" id="h-q" aria-label="Cari riwayat"></label>
+  <div class="top hhd"><div style="flex:1"><div class="sub">Semua HP</div><h1>Riwayat</h1></div><div class="seg hseg" id="seg"><span class="knob"></span><button class="on" data-d="0">Hari ini</button><button data-d="1">Kemarin</button></div></div>
+  <div class="hpils"><span class="hpil" id="h-jml">–</span><button class="toko-pil" id="h-toko" aria-expanded="false"></button><label class="hpil hcari" id="h-cari"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Cari" id="h-q" aria-label="Cari resi, pesanan, atau tipe mobil"></label></div>
+  <div class="cats-wrap tutup" id="h-tot-wrap"><div class="cats" id="h-tot"></div></div>
   <div class="retur" id="retur" hidden><div class="rhd"><b>Retur</b><span class="num" id="retur-n"></span></div><div class="list" id="retur-list"></div></div>
-  <div class="tot" id="h-tot"></div>
-  <div class="sec"><h3 id="h-jml"></h3><span class="sub" id="h-info"></span></div>
+  <div class="hinfo"><span class="sub" id="h-info"></span></div>
   <div class="list" id="h-list"></div>
 </section>
+<div class="hd-bg" id="hd-bg" hidden></div>
+<div class="hd-sheet" id="hd-sheet" role="dialog" aria-label="Detail resi"><div class="grip" aria-hidden="true"></div><div id="hd-isi"></div></div>
 
 <!-- ===== KALKULATOR ===== -->
 <section class="view pull" id="v-kal" hidden>
@@ -2049,22 +2090,52 @@ var Core = (function () {
       renderRiwayat(); renderBanner();
     }).catch(function (e) { $('h-info').textContent = e.message; $('h-list').innerHTML = ''; renderRiwayat(); });
   }
+  var rwToko = 'semua', rwTokoBuka = false, rwL = [];
+  function rwKode(g) { return g === 'TXS' || g === 'TXT' ? 'TX' : g; }
   function renderRiwayat() {
     if (!RW) return;
     var hari = rwHari(rwHariKe ? RW.kemarin : RW.hariIni), q = $('h-q').value.trim().toLowerCase();
-    $('h-tot').innerHTML = RW_G.map(function (g) { return '<div>' + g[1] + '<b class="num">' + hari.filter(function (p) { return rwGrup(p.toko) === g[0]; }).length + '</b></div>'; }).join('');
-    var l = hari.filter(function (p) { return !q || [p.resi, p.pesanan, (p.tipe || []).join(' '), (p.varian || []).join(' ')].join(' ').toLowerCase().indexOf(q) > -1; });
-    var pcs = hari.reduce(function (a, p) { return a + (Number(p.qty) || 0); }, 0);
-    $('h-jml').textContent = hari.length + ' resi · ' + pcs + ' pcs';
+    var grup = {}; hari.forEach(function (p) { var g = rwGrup(p.toko); grup[g] = (grup[g] || 0) + 1; });
+    $('h-tot').innerHTML = [['semua', 'Semua']].concat(RW_G).map(function (g, i) {
+      var n = g[0] === 'semua' ? hari.length : (grup[g[0]] || 0);
+      return '<button class="cat' + (rwToko === g[0] ? ' on' : '') + '" data-g="' + g[0] + '" style="--n:' + i + '"><span class="badge">' + (g[0] === 'semua' ? ikon('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>') : esc(rwKode(g[0]))) + '</span>' + esc(g[0] === 'semua' ? 'Semua' : g[0] === 'TXS' ? 'Shopee' : g[0] === 'TXT' ? 'TikTok' : g[1]) + '<span class="ct num">' + n + ' resi</span></button>';
+    }).join('');
+    $('h-tot').querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { rwToko = b.dataset.g; renderRiwayat(); }; });
+    var nmT = rwToko === 'semua' ? 'Semua toko' : (RW_G.filter(function (g) { return g[0] === rwToko; })[0] || ['', rwToko])[1];
+    $('h-toko').innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + esc(nmT) + ' <span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
+    var dipilih = hari.filter(function (p) { return rwToko === 'semua' || rwGrup(p.toko) === rwToko; });
+    var l = dipilih.filter(function (p) { return !q || [p.resi, p.pesanan, (p.tipe || []).join(' '), (p.varian || []).join(' ')].join(' ').toLowerCase().indexOf(q) > -1; });
+    var pcs = dipilih.reduce(function (a, p) { return a + (Number(p.qty) || 0); }, 0);
+    $('h-jml').innerHTML = ikon('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>') + dipilih.length + ' resi · ' + pcs + ' pcs';
     $('h-info').textContent = 'Diperbarui ' + RW.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+    rwL = l;
     $('h-list').innerHTML = l.length ? l.map(function (p, i) {
-      var isi = (p.tipe || []).length > 1 ? p.tipe.length + ' produk' : ((p.tipe || [])[0] || '') + ((p.varian || [])[0] ? ' · ' + p.varian[0] : '');
-      var lbl = (RW_G.filter(function (g) { return g[0] === rwGrup(p.toko); })[0] || ['', rwGrup(p.toko)])[1];
-      return '<div class="hrow" style="--i:' + Math.min(i, 8) + '"><span class="dot">' + ikon('<path d="M5 12.5l4.5 4.5L19 7"/>') + '</span><div class="b"><div class="t">' + esc(isi || p.resi || p.pesanan) +
-        '</div><div class="s">' + esc((p.eks ? p.eks + ' · ' : '') + (p.resi || p.pesanan) + ' · ' + lbl) + '</div></div><div class="tm num">' + esc(String(p.waktu).slice(11, 16).replace(':', '.')) + '<br>' + esc(p.operator || '') + '</div></div>';
+      var t = p.tipe || [], v = p.varian || [];
+      var judul = t.length > 1 ? t.length + ' produk' : (t[0] || p.resi || p.pesanan);
+      var ket = t.length > 1 ? t.map(judulKecil).join(', ') : (v[0] || '');
+      return '<button class="hrow" data-i="' + i + '" style="--i:' + Math.min(i, 8) + '"><span class="hbd">' + esc(rwKode(rwGrup(p.toko))) + '</span><div class="b"><div class="t">' + esc(judul) +
+        '</div><div class="s">' + esc([ket, p.eks, p.resi || p.pesanan].filter(Boolean).join(' · ')) + '</div></div><div class="tm"><b class="num">' + esc(String(p.waktu).slice(11, 16).replace(':', '.')) + '</b>' + esc(p.operator || '') + '</div></button>';
     }).join('') : '<div class="note empty">' + (q ? 'Tidak ada yang cocok.' : 'Belum ada pengiriman.') + '</div>';
+    $('h-list').querySelectorAll('.hrow').forEach(function (b) { b.onclick = function () { rwDetail(rwL[+b.dataset.i]); }; });
   }
+  function judulKecil(s) { return String(s).toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+  function rwDetail(p) {
+    if (!p) return;
+    var t = p.tipe || [], v = p.varian || [], g = rwGrup(p.toko);
+    var nmT = (RW_G.filter(function (x) { return x[0] === g; })[0] || ['', p.toko])[1];
+    $('hd-isi').innerHTML = '<div class="hd-top"><span class="hbd">' + esc(rwKode(g)) + '</span><div><b>' + esc(nmT) + '</b><span>' + esc(String(p.waktu).slice(11, 16).replace(':', '.')) + ' · ' + esc(p.operator || '') + '</span></div></div>' +
+      '<div class="hd-prod">' + (t.length ? t.map(function (x, i) { return '<div><b>' + esc(x) + '</b><span>' + esc(v[i] || '') + '</span></div>'; }).join('') : '<div><b>' + esc(p.resi || '') + '</b></div>') + '</div>' +
+      '<div class="hd-kv"><div><span>Resi</span><b class="num">' + esc(p.resi || '–') + '</b></div><div><span>Ekspedisi</span><b>' + esc(p.eks || '–') + '</b></div><div><span>No. pesanan</span><b class="num">' + esc(p.pesanan || '–') + '</b></div><div><span>Jumlah</span><b>' + esc(String(p.qty || 1)) + ' pcs</b></div></div>' +
+      (p.resi ? '<button class="hd-salin" id="hd-salin">' + ikon('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>') + 'Salin resi</button>' : '');
+    if ($('hd-salin')) $('hd-salin').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(p.resi) : Promise.reject()).then(function () { toast('Resi disalin', true); }, function () { toast('Gagal menyalin'); }); };
+    $('hd-bg').hidden = false; requestAnimationFrame(function () { $('hd-bg').classList.add('on'); $('hd-sheet').classList.add('on'); });
+  }
+  function rwTutup() { $('hd-sheet').classList.remove('on'); $('hd-bg').classList.remove('on'); setTimeout(function () { $('hd-bg').hidden = true; }, 300); }
+  $('hd-bg').onclick = rwTutup;
+  $('h-toko').onclick = function () { rwTokoBuka = !rwTokoBuka; $('h-toko').classList.toggle('buka', rwTokoBuka); $('h-toko').setAttribute('aria-expanded', rwTokoBuka ? 'true' : 'false'); $('h-tot-wrap').classList.toggle('tutup', !rwTokoBuka); };
   $('h-q').oninput = renderRiwayat;
+  $('h-q').onfocus = function () { $('h-cari').classList.add('buka'); };
+  $('h-q').onblur = function () { if (!$('h-q').value) $('h-cari').classList.remove('buka'); };
   $('seg').querySelectorAll('button').forEach(function (b) {
     b.onclick = function () {
       rwHariKe = +b.dataset.d;
@@ -2518,7 +2589,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '375f689a39';
+  var APP_VERSION = 'f1a5bcc49c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
