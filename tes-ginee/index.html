@@ -882,6 +882,8 @@ html.dark .rtrow .hbd{background:rgba(226,75,74,.18);color:#F7C1C1}
 .rtrow{width:100%;border:0;text-align:left;font:inherit;color:inherit}
 .pill.rtp{background:#FCEBEB;color:#A32D2D}
 html.dark .pill.rtp{background:rgba(226,75,74,.18);color:#F7C1C1}
+.rtno{display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:12px;color:var(--mut)}
+.rtno b{color:var(--ink);font-weight:700;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -2664,7 +2666,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '5c7d8a8d3b';
+  var APP_VERSION = '618745dd2c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -2700,6 +2702,7 @@ var Core = (function () {
     $('retur-list').innerHTML = n ? RT.map(function (x, i) {
       var it = x.items[0] || {};
       return '<button class="oc rtrow" data-r="' + i + '" style="--i:' + Math.min(i, 8) + '">' + thumb(x) + '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc([it.warna, x.ekspedisi || x.o.kurir, tgl(x.o.dibuat)].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="rtno"><span>Resi <b class="num">' + esc(x.resi || x.o.resi || '–') + '</b></span><span>Pesanan <b class="num">' + esc(x.o.pesanan || '–') + '</b></span></div>' +
         '<div class="meta"><span class="pill rtp">' + esc(x.grup || x.kodeToko || 'Retur') + '</span></div></div>' +
         '<span class="rtwa" aria-label="Kirim ke WA">' + ikon('<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>') + '</span></button>';
     }).join('') : '<div class="note empty">Tidak ada retur dalam 30 hari terakhir.</div>';
