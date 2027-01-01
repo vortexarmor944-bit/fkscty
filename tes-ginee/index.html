@@ -609,6 +609,11 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 .jadwal small{font-size:12.5px;color:var(--mut);line-height:1.4}
 .jadwal.kosong{background:var(--g1)}
 .jadwal.kosong b{font-size:16px}
+/* geser dari tepi kiri untuk kembali */
+.view.geser{transition:none!important;animation:none!important;box-shadow:-18px 0 40px rgba(0,0,0,calc(.18 * (1 - var(--gs,0))))}
+.view.lepas{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important;animation:none!important}
+body.menggeser{overflow:hidden;touch-action:none}
+@media (prefers-reduced-motion:reduce){.view.lepas{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1864,6 +1869,37 @@ var Core = (function () {
     $('dl-warna').innerHTML = Object.keys(set).map(function (h) { return '<option value="' + esc(h) + '">'; }).join('');
   }
 
+  /* ---------- geser dari tepi kiri untuk kembali (halaman ikut jari) ---------- */
+  (function () {
+    var TEPI = 28, TOMBOL = { 'v-detail': 'btn-back', 'v-set': 'btn-set-back', 'v-ai': 'ai-back' };
+    var v = null, tb = null, x0 = 0, y0 = 0, dx = 0, t0 = 0, arah = '';
+    function tombol() { var id = TOMBOL[viewNow], b = id && $(id); return b && !b.hidden ? b : null; }
+    addEventListener('touchstart', function (e) {
+      var t = e.touches[0]; v = null;
+      if (e.touches.length > 1 || t.clientX > TEPI || !(tb = tombol())) return;
+      v = $(viewNow); x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = Date.now(); arah = '';
+    }, { passive: true });
+    addEventListener('touchmove', function (e) {
+      if (!v) return;
+      var t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (!arah) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; arah = Math.abs(mx) > Math.abs(my) && mx > 0 ? 'x' : 'y'; if (arah === 'y') { v = null; return; } v.classList.add('geser'); document.body.classList.add('menggeser'); }
+      if (e.cancelable) e.preventDefault();
+      dx = Math.max(0, mx); v.style.transform = 'translateX(' + dx + 'px)';
+      v.style.setProperty('--gs', Math.min(1, dx / innerWidth));
+    }, { passive: false });
+    function akhir() {
+      if (!v || arah !== 'x') { v = null; return; }
+      var el = v, cepat = dx / Math.max(1, Date.now() - t0) > 0.5, jadi = dx > innerWidth * 0.35 || (cepat && dx > 40);
+      v = null; el.classList.remove('geser'); el.classList.add('lepas'); document.body.classList.remove('menggeser');
+      el.style.transform = jadi ? 'translateX(' + innerWidth + 'px)' : 'translateX(0)';
+      setTimeout(function () {
+        el.classList.remove('lepas'); el.style.removeProperty('--gs');
+        if (jadi) { tb.click(); el.style.transform = ''; } else el.style.transform = '';
+      }, 220);
+    }
+    addEventListener('touchend', akhir); addEventListener('touchcancel', akhir);
+  })();
+
   /* ---------- tarik untuk muat ulang: logo ResiFlow tergambar sesuai tarikan ---------- */
   (function () {
     var el = $('ptr'), pr = el.querySelector('.pr'), pl = el.querySelector('.pl'), pa = el.querySelector('.pa');
@@ -2017,7 +2053,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '005d0d51ec';
+  var APP_VERSION = 'a64cc17df0';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
