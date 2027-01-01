@@ -734,6 +734,10 @@ html.dark .tgr-box{color:var(--stb)}
 .tgr-box .tb-h span,.tgr-box .tb-sub,.tgr-box .tb-x{color:var(--mut,#5f7a6d)}
 .tgr-box .ty{background:transparent;border:1.5px solid var(--stb);color:var(--hjt)}
 html.dark .tgr-box .ty{color:var(--stb)}
+/* titik berdenyut saat ada resi Tangerang menunggu */
+.tb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8FBF2A;margin-right:8px;vertical-align:2px;animation:tbDenyut 1.6s ease-in-out infinite}
+@keyframes tbDenyut{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tb-dot{animation:none}}
 </style>
 </head>
 <body>
@@ -1899,7 +1903,7 @@ var Core = (function () {
   function renderTgrBox() {
     var box = $('tgr-box'); if (!box) return;
     var n = TA ? TA.length : 0, minggu = new Date().getDay() === 0;
-    box.innerHTML = '<div class="tb-h"><b>PDF Tangerang (TES)</b><span>' + (minggu ? 'Minggu libur' : 'Berikutnya ' + jamBerikut()) + ' · ' + n + ' menunggu</span></div>' +
+    box.innerHTML = '<div class="tb-h"><b>' + (n ? '<i class="tb-dot"></i>' : '') + 'PDF Tangerang (TES)</b><span>' + (minggu ? 'Minggu libur' : 'Berikutnya ' + jamBerikut()) + ' · ' + n + ' menunggu</span></div>' +
       (taJam === null ? (n ? '<button class="tb-btn" id="tb-buat">Buat PDF sekarang</button>' : '<div class="tb-sub">Jadwal 09.00 · 12.00 · 16.00. Belum ada resi baru.</div>')
         : '<div class="tb-sub">PDF per jam berapa?</div><div class="types">' + ['09.00', '12.00', '16.00'].map(function (j) { return '<button class="ty' + (j === taJam ? ' on' : '') + '" data-j="' + j + '">' + j + '</button>'; }).join('') +
           '</div><div class="tb-row"><button class="tb-btn" id="tb-go">Buat "Per jam ' + taJam + '.pdf"</button><button class="tb-x" id="tb-x">Batal</button></div>');
@@ -2434,7 +2438,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '1072bdf1f6';
+  var APP_VERSION = 'e57734da46';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
