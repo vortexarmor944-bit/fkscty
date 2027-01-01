@@ -634,6 +634,31 @@ body.lembar{overflow:hidden}
 #v-more.sheet.ditarik{transition:none}
 .sheet-bg{cursor:pointer}
 @media (prefers-reduced-motion:reduce){#v-more.sheet,.sheet-bg{transition:none}}
+/* pilihan Scan: Kamera · Galeri · Manual naik di atas tombol */
+.fan-bg{position:fixed;inset:0;z-index:28;background:rgba(6,20,15,.32);opacity:0;transition:opacity .25s}
+body.kipas .fan-bg{opacity:1}
+.fan{position:fixed;left:50%;bottom:calc(58px + env(safe-area-inset-bottom));z-index:31;width:0;height:0;pointer-events:none}
+.fan .fb{position:absolute;left:0;top:0;width:76px;margin-left:-38px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.45);opacity:0;transform:translate(0,0) scale(.3);transition:transform .34s cubic-bezier(.3,1.4,.5,1) calc(var(--i)*40ms),opacity .2s calc(var(--i)*40ms)}
+.fan .fb span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--g8,#0E3B2D);box-shadow:0 10px 22px -10px rgba(5,20,15,.7)}
+.fan .fb .i{width:24px;height:24px}
+body.kipas .fan{pointer-events:auto}
+body.kipas .fan .fb{opacity:1}
+body.kipas #f-cam{transform:translate(-92px,-118px)}
+body.kipas #f-gal{transform:translate(0,-152px)}
+body.kipas #f-man{transform:translate(92px,-118px)}
+.nav .nscan span{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+body.kipas .nav .nscan span{transform:rotate(90deg) scale(1.05)}
+@media (prefers-reduced-motion:reduce){.fan .fb,.nav .nscan span{transition:none}}
+/* input manual */
+.lampir{margin-top:10px;border:1px dashed var(--line);background:var(--card);color:var(--g8);border-radius:14px;padding:10px 14px;font:inherit;font-weight:700}
+.lampir.ganti{position:absolute;right:12px;bottom:12px;margin:0;border-style:solid;background:rgba(255,255,255,.9)}
+.labelcard{position:relative}
+.tambah{display:block;width:100%;margin:0 0 14px;border:1.5px dashed var(--line);background:transparent;color:var(--g8);border-radius:18px;padding:14px;font:inherit;font-weight:700}
+.ihapus{margin-left:auto;border:0;background:none;color:#b3261e;font:inherit;font-weight:700;font-size:13px}
+#d-man small{font-weight:500;color:var(--mut)}
+.fan-bg{z-index:90}
+.fan{z-index:95}
+body.kipas .nav{z-index:96}
 </style>
 </head>
 <body>
@@ -708,6 +733,12 @@ body.lembar{overflow:hidden}
   <div id="d-jadwal" hidden></div>
   <div class="msg" id="d-msg" hidden></div>
   <div class="block" id="d-instan" hidden>
+    <div id="d-man" hidden>
+      <h4>Jenis</h4><div class="types" id="d-jenis"><button class="ty" data-j="instant">Instant</button><button class="ty" data-j="sameday">Sameday</button></div>
+      <h4 style="margin-top:14px">No. pesanan</h4><input class="field up num" id="d-pesin" autocomplete="off" placeholder="Contoh 270101ABCD1234">
+      <h4 style="margin-top:14px">Jam pick up <small>(opsional, diisi kalau dijemput di jam tertentu)</small></h4><input class="field num" id="d-pick" autocomplete="off" placeholder="Contoh 10.00">
+      <div style="height:14px"></div>
+    </div>
     <div class="cd" id="d-cd"></div>
     <h4>Layanan</h4><div class="types" id="d-lay"></div>
     <div id="d-maks-wrap"><h4 style="margin-top:14px">Batas waktu kirim (MAKS)</h4>
@@ -721,6 +752,7 @@ body.lembar{overflow:hidden}
   <div class="block" id="d-note-wrap"><h4>Catatan pembeli</h4><div class="note" id="d-note"></div></div>
   <div class="block"><h4>Kode toko</h4><div class="types" id="d-toko"></div></div>
   <div id="d-items"></div>
+  <button class="tambah" id="d-add" hidden>+ Tambah produk</button>
   <div class="block"><h4>Catatan di caption</h4><input class="field" id="d-cat" autocomplete="off" placeholder="Opsional"></div>
   <div class="block"><h4>Caption WhatsApp</h4><pre class="cap" id="d-cap"></pre></div>
   <div class="dock">
@@ -812,12 +844,20 @@ body.lembar{overflow:hidden}
   </div>
 </section>
 
+<div class="fan-bg" id="fan-bg" hidden></div>
+<div class="fan" id="fan">
+  <button class="fb" id="f-cam" style="--i:0"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Kamera</button>
+  <button class="fb" id="f-gal" style="--i:1"><span><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></span>Galeri</button>
+  <button class="fb" id="f-man" style="--i:2"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span>Manual</button>
+</div>
+<input type="file" id="in-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-gal" accept="image/*" multiple hidden>
+<input type="file" id="in-lampir" accept="image/*" hidden>
 <nav class="nav" id="nav" aria-label="Navigasi utama" hidden>
   <span class="bubble" id="bubble" aria-hidden="true"></span>
   <button class="on" data-v="v-home"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5H9v5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Pesanan</button>
   <button data-v="v-hist"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>Riwayat</button>
-  <button class="nscan" id="n-scan" aria-label="Scan foto resi (pesanan di luar Ginee)"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg></span></button>
-  <input type="file" id="in-scan" accept="image/*" hidden>
+  <button class="nscan" id="n-scan" aria-label="Scan resi atau input manual" aria-expanded="false"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg></span></button>
   <button data-v="v-uang"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Keuangan</button>
   <button data-v="v-kal"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg>Kalkulator</button>
 </nav>
@@ -1436,6 +1476,7 @@ var Core = (function () {
     $('d-pes').textContent = x.o.pesanan || '—';
     msg($('d-msg'));
     renderDet(); go('v-detail');
+    if (x.manual) { P.blob = x.fotoBlob || null; gambarManual(); return; }
     if (x.scan) { P.blob = x.fotoBlob; $('d-label').innerHTML = '<img class="awb img" alt="Foto resi" src="' + x.fotoUrl + '">'; return; }
     if (x.instan && x.o.status === 'READY_TO_SHIP') muatJadwal(x);
     if (x.instan) { if (x.o.status !== 'READY_TO_SHIP') tombolKirim(); else if (x.resi) ambilLabel(); else $('d-label').innerHTML = '<div class="awb wait"><b>' + esc(x.layanan) + '</b><span>Instant/sameday: pakai No. pesanan, tanpa label resi.</span></div>'; return; }
@@ -1509,17 +1550,37 @@ var Core = (function () {
     });
   }
   function keB64(bl) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.readAsDataURL(bl); }); }
-  $('n-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } $('in-scan').value = ''; $('in-scan').click(); };
-  $('in-scan').onchange = function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    var bar = $('n-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi…');
-    var foto;
-    kecilkanFoto(f).then(function (bl) { foto = bl; return keB64(bl); })
-      .then(function (d) { return rf({ action: 'ocr', images: [{ data: d, mime: 'image/jpeg' }] }); })
-      .then(function (j) { bukaScan(j.data || {}, foto); })
+  /* tombol Scan: 3 pilihan naik di atasnya (Kamera, Galeri, Input manual) */
+  function kipas(buka) {
+    if (buka) $('toast').classList.remove('on');
+    document.body.classList.toggle('kipas', buka); $('fan-bg').hidden = !buka; $('n-scan').setAttribute('aria-expanded', buka ? 'true' : 'false');
+  }
+  $('n-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } kipas(!document.body.classList.contains('kipas')); };
+  $('fan-bg').onclick = function () { kipas(false); };
+  $('f-cam').onclick = function () { kipas(false); $('in-cam').value = ''; $('in-cam').click(); };
+  $('f-gal').onclick = function () { kipas(false); $('in-gal').value = ''; $('in-gal').click(); };
+  $('f-man').onclick = function () { kipas(false); bukaManual(); };
+  $('in-cam').onchange = $('in-gal').onchange = function () { bacaFoto(Array.prototype.slice.call(this.files || [])); };
+  function bacaFoto(files) {
+    if (!files.length) return;
+    var bar = $('n-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi' + (files.length > 1 ? ' (' + files.length + ' foto)' : '') + '…');
+    var fotos;
+    Promise.all(files.slice(0, 6).map(kecilkanFoto)).then(function (bl) { fotos = bl; return Promise.all(bl.map(keB64)); })
+      .then(function (arr) { return rf({ action: 'ocr', images: arr.map(function (d) { return { data: d, mime: 'image/jpeg' }; }) }); })
+      .then(function (j) { bukaScan(j.data || {}, fotos[0]); })
       .catch(function (e) { toast(/KUOTA_HABIS/.test(e.message) ? 'Kuota baca foto hari ini habis' : /AI_SIBUK/.test(e.message) ? 'Server AI sedang penuh, coba lagi' : 'Gagal membaca resi: ' + e.message); })
       .then(function () { bar.disabled = false; bar.classList.remove('baca'); });
-  };
+  }
+  /* input manual instant/sameday (tanpa resi): isian seperti ResiFlow utama, foto opsional, bisa >1 produk */
+  function itemKosong() { return { judul: '', variasi: '', qty: 1, foto: '', jenis: 'mobil', mobil: '', warna: '' }; }
+  function bukaManual() {
+    var lay = (db.layanan || []).filter(function (l) { return String(l.jenis).toLowerCase() === 'instant'; })[0];
+    var o = { orderId: 'MANUAL-' + Date.now(), channel: 'SHOPEE_ID', toko: '', status: 'READY_TO_SHIP', statusAsli: '', pesanan: '', dibuat: new Date().toISOString(), kirimSebelum: '', kurir: 'Instant', resi: '', catatan: '', items: [] };
+    var x = { o: o, kodeToko: '', ekspedisi: '', resi: '', catatan: '', plat: 'Shopee', items: [itemKosong()], manual: true,
+      instan: 'instant', jenis: 'instant', layanan: lay ? lay.nama : 'SPX Instant', pesanan: '', satuan: 'menit', maks: '', pickup: '' };
+    x.grup = '? Shopee';
+    buka(x); $('d-title').textContent = 'Input manual'; $('d-sub').textContent = 'Instant / sameday tanpa resi';
+  }
   function bukaScan(d, foto) {
     var prod = Array.isArray(d.produk) && d.produk.length ? d.produk : (d.judul_produk || d.variasi ? [d] : [{}]);
     var o = { orderId: 'SCAN-' + Date.now(), channel: 'SHOPEE_ID', toko: '', status: 'READY_TO_SHIP', statusAsli: '', pesanan: String(d.no_pesanan || '').replace(/\s/g, '').toUpperCase(),
@@ -1536,6 +1597,15 @@ var Core = (function () {
       .then(function (j) { var h = (j.hasil || {})[o.orderId]; if (!h || P !== x) return; AI[o.orderId] = h; terapkanAI(x); renderDet(); cap(); })
       .catch(function () {});
   }
+  function gambarManual() {
+    $('d-label').innerHTML = P.fotoUrl ? '<img class="awb img" alt="Foto lampiran" src="' + P.fotoUrl + '"><button class="lampir ganti" id="d-lampir">Ganti foto</button>'
+      : '<div class="awb wait"><b>Tanpa resi</b><span>Foto tidak wajib. Kalau perlu, lampirkan screenshot pesanan.</span><button class="lampir" id="d-lampir">Lampirkan foto (opsional)</button></div>';
+    $('d-lampir').onclick = function () { $('in-lampir').value = ''; $('in-lampir').click(); };
+  }
+  $('in-lampir').onchange = function () {
+    var f = this.files && this.files[0], x = P; if (!f || !x) return;
+    kecilkanFoto(f).then(function (bl) { if (P !== x) return; x.fotoBlob = P.blob = bl; x.fotoUrl = URL.createObjectURL(bl); gambarManual(); }).catch(function (e) { toast(e.message); });
+  };
   function ambilLabel() {
     var ini = P;
     $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><div class="sk s"></div><span>Memuat resi' + titik() + '</span></div>';
@@ -1584,16 +1654,25 @@ var Core = (function () {
     $('d-note').textContent = P.o.catatan ? '“' + P.o.catatan + '”' : '';
     $('d-items').innerHTML = P.items.map(function (it, i) {
       return '<div class="block item"><div class="ihead">' + (it.foto ? '<img src="' + esc(it.foto) + '" alt="" referrerpolicy="no-referrer">' : '') +
-        '<div><b>' + esc(P.items.length > 1 ? 'Produk ' + (i + 1) : 'Produk') + ' · qty ' + it.qty + '</b><span>' + esc(it.judul) + (it.variasi ? ' — ' + esc(it.variasi) : '') + '</span></div></div>' +
+        '<div><b>' + esc(P.items.length > 1 ? 'Produk ' + (i + 1) : 'Produk') + ' · qty ' + it.qty + '</b><span>' + esc(it.judul) + (it.variasi ? ' — ' + esc(it.variasi) : '') + '</span></div>' +
+        (P.manual && P.items.length > 1 ? '<button class="ihapus" data-h="' + i + '" aria-label="Hapus produk ' + (i + 1) + '">Hapus</button>' : '') + '</div>' +
         (it.ai ? '<div class="aib' + (it.ai.yakin === false ? ' ragu' : '') + '"><b>AI</b> dari ' + esc(it.ai.sumber || '?') + (it.ai.alasan ? ' · ' + esc(it.ai.alasan) : '') +
           (it.tipeBaru ? '<em>Tipe baru, belum ada di database' + (it.mobilDb ? ' (database: ' + esc(it.mobilDb) + ')' : '') + '</em>' : it.mobilDb && Core.norm(it.mobilDb) !== Core.norm(it.ai.tipe_db) ? '<em>Database tanpa AI: ' + esc(it.mobilDb) + '</em>' : '') + '</div>' : '') +
         '<label>' + (it.jenis === 'motor' ? 'Tipe motor' : 'Tipe mobil') + '<input class="field up" data-i="' + i + '" data-f="mobil" list="dl-' + (it.jenis === 'motor' ? 'motor' : 'mobil') + '" value="' + esc(it.mobil) + '"></label>' +
         '<label>Varian warna<input class="field up" data-i="' + i + '" data-f="warna" list="dl-warna" value="' + esc(it.warna) + '"></label></div>';
     }).join('');
+    $('d-items').querySelectorAll('.ihapus').forEach(function (b) { b.onclick = function () { P.items.splice(+b.dataset.h, 1); renderDet(); }; });
     $('d-items').querySelectorAll('input').forEach(function (inp) {
       inp.oninput = function () { P.items[+inp.dataset.i][inp.dataset.f] = inp.value; cap(); };
     });
     $('d-instan').hidden = !P.instan; $('d-kv').hidden = !!P.instan;
+    $('d-man').hidden = !P.manual; $('d-add').hidden = !P.manual; $('d-cd').hidden = !!P.manual;
+    if (P.manual) {
+      $('d-jenis').querySelectorAll('.ty').forEach(function (b) { b.classList.toggle('on', b.dataset.j === P.instan); b.onclick = function () {
+        P.instan = P.jenis = b.dataset.j; var l = (db.layanan || []).filter(function (x) { return String(x.jenis).toLowerCase() === P.instan; })[0]; P.layanan = l ? l.nama : P.layanan; renderDet(); }; });
+      if (document.activeElement !== $('d-pesin')) $('d-pesin').value = P.pesanan || '';
+      if (document.activeElement !== $('d-pick')) $('d-pick').value = P.pickup || '';
+    }
     if (P.instan) {
       $('d-cd').innerHTML = cdDetail(P);
       var lay = (db && db.layanan || []).filter(function (l) { return String(l.jenis).toLowerCase() === P.instan; }).map(function (l) { return l.nama; });
@@ -1620,6 +1699,9 @@ var Core = (function () {
     return String(x.catatan || '').trim() ? t + '\nCATATAN : ' + String(x.catatan).trim() : t;
   }
   $('d-maks').oninput = function () { P.maks = this.value; cap(); };
+  $('d-pesin').oninput = function () { P.pesanan = this.value.replace(/\s/g, '').toUpperCase(); cap(); };
+  $('d-pick').oninput = function () { P.pickup = this.value.trim(); $('d-maks-wrap').hidden = P.instan !== 'instant' || !!P.pickup; cap(); };
+  $('d-add').onclick = function () { P.items.push(itemKosong()); renderDet(); };
   function cap() { $('d-cap').textContent = captionX(P); }
   $('btn-back').onclick = function () { P = null; go('v-home', true); renderOrders(); };
   $('btn-copy').onclick = function () {
@@ -1635,7 +1717,7 @@ var Core = (function () {
   $('btn-wa').onclick = function () {
     if (!siapKirimWA(P)) { aturKirim(); return; }
     if (kurang(P) || (!P.instan && !String(P.resi).trim())) { msg($('d-msg'), 'warn', 'Kode toko, tipe, varian warna' + (P.instan ? '' : ', dan resi') + ' harus terisi.'); return; }
-    if (P.instan && P.instan === 'instant' && !String(P.maks || '').trim()) { msg($('d-msg'), 'warn', 'Isi batas waktu kirim (MAKS).'); return; }
+    if (P.instan && P.instan === 'instant' && !P.pickup && !String(P.maks || '').trim()) { msg($('d-msg'), 'warn', 'Isi batas waktu kirim (MAKS).'); return; }
     var caption = captionX(P), f = berkas(), b = this;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(caption).catch(function () {});
     var selesai = function () { b.classList.add('done'); $('wa-txt').textContent = 'Dibagikan (tes, tidak dicatat)'; };
@@ -2158,7 +2240,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'acae015b66';
+  var APP_VERSION = '61a06ce419';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
