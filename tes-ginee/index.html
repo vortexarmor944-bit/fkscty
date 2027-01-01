@@ -753,8 +753,11 @@ html.dark .tb-pil{color:var(--stb)}
 .toko-pil svg{width:15px;height:15px;flex:none}
 .toko-pil .cv{display:inline-flex;transition:transform .25s var(--ease)}
 .toko-pil.buka .cv{transform:rotate(180deg)}
-.cats{transition:max-height .3s var(--ease),opacity .25s,margin .3s;max-height:200px;overflow-x:auto;overflow-y:hidden;margin-top:10px}
-.cats.tutup{max-height:0;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0}
+.cats-wrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1)}
+.cats-wrap>.cats{min-height:0;margin-top:0;padding-top:10px}
+.cats-wrap.tutup{grid-template-rows:0fr}
+.cats-wrap .cat{transition:opacity .32s ease,transform .42s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--n,0) * 40ms)}
+.cats-wrap.tutup .cat{opacity:0;transform:translateY(-10px) scale(.96);transition-delay:0s}
 </style>
 </head>
 <body>
@@ -813,7 +816,7 @@ html.dark .tb-pil{color:var(--stb)}
     </div>
   </div>
   <div class="pilrow"><div class="tgr-box" id="tgr-box"></div><button class="toko-pil" id="toko-pil" aria-expanded="false"></button></div>
-  <div class="cats tutup" id="cats"></div>
+  <div class="cats-wrap tutup" id="cats-wrap"><div class="cats" id="cats"></div></div>
   <div class="sec"><h3 id="sec-title">Siap dikirim ke supplier</h3><a href="#" id="see-all">Lihat semua</a></div>
   <div class="msg" id="l-msg" hidden></div>
   <div class="list" id="orders"></div>
@@ -1463,13 +1466,13 @@ var Core = (function () {
       var lg = logoToko(k);
       return '<button class="cat' + (fToko === k ? ' on' : '') + (lg ? ' adalogo' : '') + '" data-s="' + esc(k) + '"><span class="badge">' + (lg ? '<img src="' + lg + '" alt="">' : esc(kode)) + '</span>' + (lg ? esc(kode) + ' · ' : '') + esc(pl) + '<span class="ct num">' + g[k] + ' pesanan</span></button>';
     }).join('');
-    $('cats').innerHTML = html;
+    $('cats').innerHTML = html; $('cats').querySelectorAll('.cat').forEach(function (b, i) { b.style.setProperty('--n', i); });
     $('cats').querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { fToko = b.dataset.s; renderCats(); renderOrders(); }; });
     var tp = $('toko-pil'), nm = fToko === 'semua' ? 'Semua toko' : fToko.slice(fToko.split(' ')[0].length + 1) || fToko;
     tp.innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + esc(nm) + ' · ' + (fToko === 'semua' ? semua.length : (g[fToko] || 0)) + ' <span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
     tp.classList.toggle('buka', tokoBuka); tp.setAttribute('aria-expanded', tokoBuka ? 'true' : 'false');
-    $('cats').classList.toggle('tutup', !tokoBuka);
-    tp.onclick = function () { tokoBuka = !tokoBuka; renderCats(); };
+    $('cats-wrap').classList.toggle('tutup', !tokoBuka);
+    tp.onclick = function () { tokoBuka = !tokoBuka; tp.classList.toggle('buka', tokoBuka); tp.setAttribute('aria-expanded', tokoBuka ? 'true' : 'false'); $('cats-wrap').classList.toggle('tutup', !tokoBuka); };
   }
   var tokoBuka = false;
   function thumb(x) {
@@ -2465,7 +2468,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '8bdd731edf';
+  var APP_VERSION = 'c0094ff005';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
