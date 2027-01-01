@@ -694,6 +694,29 @@ html.dark .tgr-box{background:#2F2510;color:#F2D9A2}
 .block.tgrblk{padding:14px 16px;border-radius:22px;background:var(--card);margin-top:14px}
 body.dtgr #d-kv > div:has(#d-pes){display:none}
 body.dtgr #btn-wa .wa{display:none}
+/* ===== Warna supplier: Bandung = hijau tua + stabilo, Tangerang = stabilo + hijau tua (menggantikan emas) ===== */
+:root{--stb:#C9F25D;--stb2:#B3DD45;--hjt:#1F4D3A}
+.pill.bdgp{background:var(--stb);color:var(--hjt)}
+.dock .cta:not(.tgr){background:linear-gradient(160deg,rgba(31,77,58,.94),rgba(14,46,35,.94));color:var(--stb)}
+.dock .cta:not(.tgr) .i{stroke:var(--stb)}
+.oc.tgr,.ic.tgr{box-shadow:0 0 0 2px var(--stb) inset,0 10px 24px -18px rgba(14,59,45,.5)}
+.pill.tgrp,html.dark .pill.tgrp{background:var(--hjt);color:var(--stb)}
+.types .ty.tgrk{border-color:var(--stb2);color:var(--hjt)}
+html.dark .types .ty.tgrk{color:var(--stb)}
+.types .ty.tgrk.on,.tcov .ty.on,.tgr-box .ty.on{background:var(--hjt);border-color:var(--hjt);color:var(--stb)}
+.tgrblk,.block.tgrblk{border:2px solid var(--stb)}
+.tgr-head{color:var(--hjt)}
+html.dark .tgr-head{color:var(--stb)}
+.nb,html.dark .nb{background:var(--stb)}
+.nb span{color:#3C6B12}
+.nb b,html.dark .nb b{color:var(--hjt)}
+.msg.ok{background:var(--stb);color:var(--hjt)}
+.dock .cta.tgr{background:var(--stb);color:var(--hjt)}
+.dock .cta.tgr .i{stroke:var(--hjt)}
+.tgr-box,html.dark .tgr-box{background:var(--stb);color:var(--hjt)}
+.tgr-box .tb-h span,.tgr-box .tb-sub,.tgr-box .tb-x{color:#3C6B12}
+.tgr-box .tb-btn{background:var(--hjt);color:var(--stb)}
+.tgr-box .ty{background:rgba(255,255,255,.55);border-color:transparent;color:var(--hjt)}
 </style>
 </head>
 <body>
@@ -1438,7 +1461,7 @@ var Core = (function () {
       if (x.instan) return kartuInstan(x, i);
       return '<button class="oc' + (isTgr(x) ? ' tgr' : '') + '" style="--i:' + Math.min(i, 8) + '" data-i="' + semua.indexOf(x) + '">' + thumb(x) +
         '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' + jamMasuk(x) +
-        '<div class="meta">' + pill(x) + (isTgr(x) ? '<span class="pill tgrp">Tangerang · Sheet</span>' : '<span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
+        '<div class="meta">' + pill(x) + (isTgr(x) ? '<span class="pill tgrp">Tangerang · Sheet</span>' : '<span class="pill bdgp">Bandung · WA</span><span class="pill plain">' + esc(x.ekspedisi || x.o.kurir || '—') + '</span>') + '</div></div>' +
         '<span class="go" aria-hidden="true">' + ikon('<path d="M9 5l7 7-7 7"/>') + '</span></button>';
     };
     // satu daftar, bisa diurutkan terlama/terbaru (instant tetap paling atas)
@@ -2394,7 +2417,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '07bbca8216';
+  var APP_VERSION = 'ed73987317';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
