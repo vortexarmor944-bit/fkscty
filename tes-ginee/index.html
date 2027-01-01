@@ -1128,7 +1128,7 @@ var Core = (function () {
   }
   /* ---------- AI baca tipe/tahun/catatan (server ResiFlow 'bacaPesanan', Gemini; hanya membaca) ----------
      prioritas: catatan > variasi > judul. Cocok database (tanpa tahun) -> nama database; tidak ada -> tipe tanpa merk.
-     Info varian (ALL NEW, 5 DOOR, DOUBLE CABIN, ...) + tahun ditulis di belakang tipe. Catatan lain -> CATATAN. */
+     Info varian (ALL NEW, 5 DOOR, DOUBLE CABIN, ...) ditulis di belakang tipe; tahun hanya kalau ada di catatan pembeli. Catatan lain -> CATATAN. */
   var AI = LS.get('tesginee.ai', {}), aiJalan = {};
   function terapkanAI(x) {
     var r = AI[x.o.orderId]; if (!r || x.ai) return x;
@@ -1139,7 +1139,9 @@ var Core = (function () {
       var gen = /^(ALL NEW|NEW|LAMA|OLD)\s+(.+)$/.exec(tipe); if (gen) tipe = gen[2] + ' ' + gen[1];
       var tb = String(t.tambahan || '').trim().toUpperCase();
       if (tb && Core.norm(tipe).indexOf(Core.norm(tb)) < 0) tipe += ' ' + tb;
-      if (t.tahun) tipe += ' ' + String(t.tahun).trim();
+      // tahun hanya kalau pembeli menulisnya di catatan; tahun dari judul/variasi produk tidak dipakai
+      var thn = String(t.tahun || '').match(/(19|20)\d{2}/g) || [], cat = String(x.o.catatan || '');
+      if (thn.length && thn.some(function (y) { return cat.indexOf(y) >= 0; })) tipe += ' ' + String(t.tahun).trim();
       it.mobilDb = it.mobil; it.mobil = tipe; it.ai = t; it.tipeBaru = !t.tipe_db;
       if (t.jenis === 'motor' || t.jenis === 'mobil') it.jenis = t.jenis;
     });
@@ -2053,7 +2055,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'a64cc17df0';
+  var APP_VERSION = 'b891a3b5c7';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
