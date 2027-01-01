@@ -758,6 +758,9 @@ html.dark .tb-pil{color:var(--stb)}
 .cats-wrap.tutup{grid-template-rows:0fr}
 .cats-wrap .cat{transition:opacity .32s ease,transform .42s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--n,0) * 40ms)}
 .cats-wrap.tutup .cat{opacity:0;transform:translateY(-10px) scale(.96);transition-delay:0s}
+/* logo ResiFlow besar di latar kartu Hari ini, gradasi terbalik */
+.banner .cover.logo{right:-58px;top:-46px;width:280px;opacity:1}
+.banner>h2,.banner>p,.banner .stats{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -804,7 +807,7 @@ html.dark .tb-pil{color:var(--stb)}
     <button class="sq btn-more" aria-label="Lainnya"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
   </div>
   <div class="banner">
-    <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lgR" gradientUnits="userSpaceOnUse" x1="420" y1="100" x2="150" y2="420"><stop offset="0" stop-color="#25895F"/><stop offset="1" stop-color="#14513D"/></linearGradient></defs><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="url(#lgR)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="url(#lgR)" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="url(#lgR)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Hari ini</h2>
     <p id="b-sub">Memuat pesanan<span class="ldots" aria-hidden="true"><i></i><i></i><i></i></span></p>
     <div class="stats">
@@ -2468,7 +2471,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'c0094ff005';
+  var APP_VERSION = '78fe4c8d82';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
