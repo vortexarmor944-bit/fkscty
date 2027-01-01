@@ -2104,7 +2104,7 @@ var Core = (function () {
     var nmT = rwToko === 'semua' ? 'Semua toko' : (RW_G.filter(function (g) { return g[0] === rwToko; })[0] || ['', rwToko])[1];
     $('h-toko').innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + esc(nmT) + ' <span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
     var dipilih = hari.filter(function (p) { return rwToko === 'semua' || rwGrup(p.toko) === rwToko; });
-    var l = dipilih.filter(function (p) { return !q || [p.resi, p.pesanan, (p.tipe || []).join(' '), (p.varian || []).join(' ')].join(' ').toLowerCase().indexOf(q) > -1; });
+    var l = (q ? hari : dipilih).filter(function (p) { return !q || [p.resi, p.pesanan, (p.tipe || []).join(' '), (p.varian || []).join(' ')].join(' ').toLowerCase().indexOf(q) > -1; });
     var pcs = dipilih.reduce(function (a, p) { return a + (Number(p.qty) || 0); }, 0);
     $('h-jml').innerHTML = ikon('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>') + dipilih.length + ' resi · ' + pcs + ' pcs';
     $('h-info').textContent = 'Diperbarui ' + RW.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
@@ -2589,7 +2589,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'f1a5bcc49c';
+  var APP_VERSION = 'd759d7c868';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
