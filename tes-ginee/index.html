@@ -643,9 +643,8 @@ body.kipas .fan-bg{opacity:1}
 .fan .fb .i{width:24px;height:24px}
 body.kipas .fan{pointer-events:auto}
 body.kipas .fan .fb{opacity:1}
-body.kipas #f-cam{transform:translate(-92px,-118px)}
-body.kipas #f-gal{transform:translate(0,-152px)}
-body.kipas #f-man{transform:translate(92px,-118px)}
+body.kipas #f-gal{transform:translate(-62px,-128px)}
+body.kipas #f-man{transform:translate(62px,-128px)}
 .nav .nscan span{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
 body.kipas .nav .nscan span{transform:rotate(90deg) scale(1.05)}
 @media (prefers-reduced-motion:reduce){.fan .fb,.nav .nscan span{transition:none}}
@@ -846,11 +845,9 @@ body.kipas .nav{z-index:96}
 
 <div class="fan-bg" id="fan-bg" hidden></div>
 <div class="fan" id="fan">
-  <button class="fb" id="f-cam" style="--i:0"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Kamera</button>
-  <button class="fb" id="f-gal" style="--i:1"><span><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></span>Galeri</button>
-  <button class="fb" id="f-man" style="--i:2"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span>Manual</button>
+  <button class="fb" id="f-gal" style="--i:0"><span><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></span>Galeri</button>
+  <button class="fb" id="f-man" style="--i:1"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span>Manual</button>
 </div>
-<input type="file" id="in-cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="in-gal" accept="image/*" multiple hidden>
 <input type="file" id="in-lampir" accept="image/*" hidden>
 <nav class="nav" id="nav" aria-label="Navigasi utama" hidden>
@@ -1550,17 +1547,16 @@ var Core = (function () {
     });
   }
   function keB64(bl) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.readAsDataURL(bl); }); }
-  /* tombol Scan: 3 pilihan naik di atasnya (Kamera, Galeri, Input manual) */
+  /* tombol Scan: 2 pilihan naik di atasnya (Galeri, Input manual) */
   function kipas(buka) {
     if (buka) $('toast').classList.remove('on');
     document.body.classList.toggle('kipas', buka); $('fan-bg').hidden = !buka; $('n-scan').setAttribute('aria-expanded', buka ? 'true' : 'false');
   }
   $('n-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } kipas(!document.body.classList.contains('kipas')); };
   $('fan-bg').onclick = function () { kipas(false); };
-  $('f-cam').onclick = function () { kipas(false); $('in-cam').value = ''; $('in-cam').click(); };
   $('f-gal').onclick = function () { kipas(false); $('in-gal').value = ''; $('in-gal').click(); };
   $('f-man').onclick = function () { kipas(false); bukaManual(); };
-  $('in-cam').onchange = $('in-gal').onchange = function () { bacaFoto(Array.prototype.slice.call(this.files || [])); };
+  $('in-gal').onchange = function () { bacaFoto(Array.prototype.slice.call(this.files || [])); };
   function bacaFoto(files) {
     if (!files.length) return;
     var bar = $('n-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi' + (files.length > 1 ? ' (' + files.length + ' foto)' : '') + '…');
@@ -2240,7 +2236,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '61a06ce419';
+  var APP_VERSION = 'a3e6fbe825';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
