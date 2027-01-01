@@ -838,6 +838,28 @@ html.dark .hrow .hbd,html.dark .hd-top .hbd{color:var(--stb)}
 .hd-salin{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:0;border-radius:16px;padding:13px;font:inherit;font-weight:800;background:var(--hjt);color:var(--stb)}
 .hd-salin svg{width:18px;height:18px}
 #h-list .hrow .tm{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
+/* kalkulator gaya A */
+button.hpil{border:0;font:inherit;font-size:13px;font-weight:700}
+.klist{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-bottom:6px}
+button.krow{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;font:inherit;color:inherit;background:var(--card);border-radius:18px;padding:11px 13px;box-shadow:var(--sh);animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms);transition:opacity .2s,transform .15s var(--ease)}
+button.krow:active{transform:scale(.98)}
+button.krow:not(.on) .b,button.krow:not(.on) .p{opacity:.5}
+.krow .kck{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;border:2px solid var(--line);color:transparent;transition:background .2s,border-color .2s,color .2s}
+.krow .kck svg{width:16px;height:16px;stroke-width:2.6}
+.krow.on .kck{background:var(--hjt);border-color:var(--hjt);color:var(--stb)}
+.krow .b b{display:block;font-size:14px;font-weight:700}
+.krow .b small{font-size:12px}
+.krow .p{font-size:14px}
+.ksum{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;background:var(--hjt);box-shadow:0 14px 30px -14px rgba(14,59,45,.8)}
+.ksum span{color:#CFE3D8}
+.ksum b{color:var(--stb)}
+.kwa{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:11px 15px;font:inherit;font-weight:800;font-size:14px;background:var(--stb);color:var(--hjt)}
+.kwa svg{width:18px;height:18px}
+.kfld{display:block;font-size:12.5px;color:var(--mut);font-weight:700;margin-top:10px}
+.kfld input{display:block;width:100%;box-sizing:border-box;margin-top:5px;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);box-shadow:var(--sh)}
+.kbtns{display:flex;gap:8px;align-items:center}
+.kbtns .hd-salin{flex:1}
+.kx{border:0;background:transparent;font:inherit;font-weight:700;color:var(--mut);padding:13px 12px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -965,11 +987,11 @@ html.dark .hrow .hbd,html.dark .hd-top .hbd{color:var(--stb)}
 
 <!-- ===== KALKULATOR ===== -->
 <section class="view pull" id="v-kal" hidden>
-  <div class="top"><div style="flex:1"><div class="sub">Harga TOV · hanya dibaca</div><h1>Bayar supplier</h1></div></div>
-  <div class="range"><div><span>Dari</span><b id="k-dari">–</b></div><div><span>Sampai</span><b id="k-sampai">–</b></div></div>
+  <div class="top"><div style="flex:1"><div class="sub">Harga TOV</div><h1>Bayar supplier</h1></div></div>
+  <div class="hpils"><button class="hpil" id="k-rentang"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span id="k-rtx">–</span></button><button class="hpil" id="k-semua"><svg class="i" viewBox="0 0 24 24"><path d="M3 12.5l4 4L15 8"/><path d="M11 16.5l1 0L21 8"/></svg><span id="k-stx">Kosongkan</span></button></div>
   <div class="msg" id="k-msg" hidden></div>
-  <div class="panel" id="k-list"></div>
-  <div class="sum"><div><span>Total dicentang · <i class="num" id="k-pcs">0</i> pcs</span><b class="num" id="k-sum">0k</b></div><button class="cta light" id="k-wa">Kirim ke WA</button></div>
+  <div class="klist" id="k-list"></div>
+  <div class="sum ksum"><div><span><i class="num" id="k-pcs">0</i> pcs dicentang</span><b class="num" id="k-sum">0k</b></div><button class="kwa" id="k-wa"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/></svg>Kirim ke WA</button></div>
 </section>
 
 <!-- ===== KEUANGAN ===== -->
@@ -1324,6 +1346,7 @@ var Core = (function () {
     bb.style.width = btn.offsetWidth + 'px';
     bb.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
   }
+  if (window.ResizeObserver) new ResizeObserver(function () { var b = document.querySelector('.nav button.on'); if (b) taruhGelembung(b, false); }).observe(document.querySelector('.nav button[data-v="v-kal"]') || $('nav'));
   (function () {
     var nav = $('nav'), bb = $('bubble'), x0 = null, geser = false, tunjuk = null;
     function terdekat(cx) {
@@ -2347,12 +2370,15 @@ var Core = (function () {
   var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   function byK(n) { return (n / 1000).toLocaleString('id-ID') + 'k'; }
   function byFmt(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + ' · ' + m[4] + '.' + m[5] : '–'; }
+  var kDari = '', kSampai = '';
   function muatKal() {
-    msg($('k-msg'), 'info', 'Memuat pesanan' + titik()); $('k-list').innerHTML = skBaris(5); $('k-sum').classList.add('skn');
-    return rf({ action: 'rekapBayar', dari: '', sampai: '' }).then(function (j) {
+    msg($('k-msg'), 'info', 'Memuat pesanan' + titik()); $('k-list').innerHTML = skKartu(4); $('k-sum').classList.add('skn');
+    return rf({ action: 'rekapBayar', dari: kDari, sampai: kSampai }).then(function (j) {
       j.pesanan = (j.pesanan || []).filter(function (p) { return TGR.indexOf(rwGrup(p.toko)) < 0; });
       BY = j; byOn = {}; j.pesanan.forEach(function (p, i) { byOn[i] = true; });
-      $('k-dari').textContent = byFmt(j.dari); $('k-sampai').textContent = byFmt(j.sampai);
+      BY.dari = j.dari; BY.sampai = j.sampai;
+      var fa = byFmt(j.dari), fb = byFmt(j.sampai);
+      $('k-rtx').textContent = fa.slice(0, 5) === fb.slice(0, 5) ? fa.replace(' · ', ' ') + ' – ' + fb.slice(8) : fa.replace(' · ', ' ') + ' – ' + fb.replace(' · ', ' ');
       $('k-sum').classList.remove('skn'); msg($('k-msg')); renderKal();
     }).catch(function (e) { $('k-sum').classList.remove('skn'); $('k-list').innerHTML = ''; msg($('k-msg'), 'err', esc(e.message)); });
   }
@@ -2378,13 +2404,33 @@ var Core = (function () {
       var vari = p.items.map(function (it) { return it.varian; }).join(' + ');
       var harga = p.items.reduce(function (a, it) { return a + (it.harga || 0) * (it.qty || 1); }, 0);
       var ada = p.items.every(function (it) { return it.harga; });
-      return '<div class="krow"><button class="chk' + (byOn[i] ? ' on' : '') + '" data-i="' + i + '" aria-label="Centang ' + esc(nama) + '">' + ikon('<path d="M5 12.5l4.5 4.5L19 7"/>') +
-        '</button><div class="b">' + esc(nama) + '<small>' + esc(vari) + ' · ' + esc((RW_G.filter(function (g) { return g[0] === rwGrup(p.toko); })[0] || ['', rwGrup(p.toko)])[1]) + '</small></div><span class="p num' + (ada ? '' : ' warn') + '">' + (ada ? byK(harga) : '⚠ harga') + '</span></div>';
-    }).join('') : '<div class="note empty" style="box-shadow:none">Belum ada pesanan dalam rentang ini.</div>';
-    var h = byHitung();
+      return '<button class="krow' + (byOn[i] ? ' on' : '') + '" data-i="' + i + '" style="--i:' + Math.min(i, 8) + '"><span class="kck">' + ikon('<path d="M5 12.5l4.5 4.5L19 7"/>') +
+        '</span><div class="b"><b>' + esc(nama) + '</b><small>' + esc(vari) + ' · ' + esc((RW_G.filter(function (g) { return g[0] === rwGrup(p.toko); })[0] || ['', rwGrup(p.toko)])[1]) + '</small></div><span class="p num' + (ada ? '' : ' warn') + '">' + (ada ? byK(harga) : '⚠ harga') + '</span></button>';
+    }).join('') : '<div class="note empty">Belum ada pesanan dalam rentang ini.</div>';
+    var h = byHitung(), semuaOn = BY.pesanan.length && BY.pesanan.every(function (p, i) { return byOn[i]; });
     $('k-sum').textContent = byK(h.total); $('k-pcs').textContent = h.pcs;
-    $('k-list').querySelectorAll('.chk').forEach(function (b) { b.onclick = function () { byOn[+b.dataset.i] = !byOn[+b.dataset.i]; renderKal(); }; });
+    $('k-stx').textContent = semuaOn ? 'Kosongkan' : 'Pilih semua';
+    $('k-list').querySelectorAll('.krow').forEach(function (b) { b.onclick = function () { byOn[+b.dataset.i] = !byOn[+b.dataset.i]; renderKal(); }; });
   }
+  $('k-semua').onclick = function () {
+    if (!BY) return;
+    var semuaOn = BY.pesanan.every(function (p, i) { return byOn[i]; });
+    BY.pesanan.forEach(function (p, i) { byOn[i] = !semuaOn; }); renderKal();
+  };
+  $('k-rentang').onclick = function () {
+    var d = (BY && BY.dari) || '', s = (BY && BY.sampai) || '';
+    $('hd-isi').innerHTML = '<div class="hd-top"><div><b>Rentang waktu</b><span>Pesanan yang dikirim ke WA di antara jam ini</span></div></div>' +
+      '<label class="kfld">Dari<input type="datetime-local" id="k-in-dari" value="' + esc(String(d).slice(0, 16)) + '"></label>' +
+      '<label class="kfld">Sampai<input type="datetime-local" id="k-in-sampai" value="' + esc(String(s).slice(0, 16)) + '"></label>' +
+      '<div class="kbtns"><button class="kx" id="k-reset">Hari ini</button><button class="hd-salin" id="k-terap">Terapkan</button></div>';
+    $('k-terap').onclick = function () {
+      var a1 = $('k-in-dari').value, b1 = $('k-in-sampai').value;
+      if (a1 && b1 && a1 > b1) { toast('"Dari" harus sebelum "Sampai"'); return; }
+      kDari = a1; kSampai = b1; rwTutup(); muatKal();
+    };
+    $('k-reset').onclick = function () { kDari = ''; kSampai = ''; rwTutup(); muatKal(); };
+    $('hd-bg').hidden = false; requestAnimationFrame(function () { $('hd-bg').classList.add('on'); $('hd-sheet').classList.add('on'); });
+  };
   $('k-wa').onclick = function () {
     if (!BY) return;
     var h = byHitung();
@@ -2589,7 +2635,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'd759d7c868';
+  var APP_VERSION = 'c176b1ddd1';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
