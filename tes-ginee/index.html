@@ -745,6 +745,16 @@ html.dark .tb-pil{color:var(--stb)}
 .tb-pil b{margin-left:4px;background:var(--hjt);color:var(--stb);border-radius:999px;padding:2px 9px;font-weight:800}
 .tb-pil .tb-dot{margin-right:0;vertical-align:0}
 .tb-pil .tb-ik{flex:none}
+/* toko diringkas jadi satu pil di sebelah PDF */
+.pilrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 2px}
+.pilrow .tgr-box{margin:0}
+.pilrow .tgr-box:not(.pil){flex-basis:100%}
+.toko-pil{display:inline-flex;align-items:center;gap:7px;background:var(--hjt);color:#fff;border:2px solid var(--hjt);border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700}
+.toko-pil svg{width:15px;height:15px;flex:none}
+.toko-pil .cv{display:inline-flex;transition:transform .25s var(--ease)}
+.toko-pil.buka .cv{transform:rotate(180deg)}
+.cats{transition:max-height .3s var(--ease),opacity .25s,margin .3s;max-height:200px;overflow-x:auto;overflow-y:hidden;margin-top:10px}
+.cats.tutup{max-height:0;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0}
 </style>
 </head>
 <body>
@@ -802,8 +812,8 @@ html.dark .tb-pil{color:var(--stb)}
       <button class="st alert" data-f="cek"><b class="num" id="b-cek">–</b><span>Perlu dicek</span></button>
     </div>
   </div>
-  <div class="tgr-box" id="tgr-box"></div>
-  <div class="cats" id="cats"></div>
+  <div class="pilrow"><div class="tgr-box" id="tgr-box"></div><button class="toko-pil" id="toko-pil" aria-expanded="false"></button></div>
+  <div class="cats tutup" id="cats"></div>
   <div class="sec"><h3 id="sec-title">Siap dikirim ke supplier</h3><a href="#" id="see-all">Lihat semua</a></div>
   <div class="msg" id="l-msg" hidden></div>
   <div class="list" id="orders"></div>
@@ -1455,7 +1465,13 @@ var Core = (function () {
     }).join('');
     $('cats').innerHTML = html;
     $('cats').querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { fToko = b.dataset.s; renderCats(); renderOrders(); }; });
+    var tp = $('toko-pil'), nm = fToko === 'semua' ? 'Semua toko' : fToko.slice(fToko.split(' ')[0].length + 1) || fToko;
+    tp.innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + esc(nm) + ' · ' + (fToko === 'semua' ? semua.length : (g[fToko] || 0)) + ' <span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
+    tp.classList.toggle('buka', tokoBuka); tp.setAttribute('aria-expanded', tokoBuka ? 'true' : 'false');
+    $('cats').classList.toggle('tutup', !tokoBuka);
+    tp.onclick = function () { tokoBuka = !tokoBuka; renderCats(); };
   }
+  var tokoBuka = false;
   function thumb(x) {
     var f = (x.items[0] || {}).foto;
     if (f) return '<div class="thumb photo face"><img src="' + esc(f) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'gagal\')"></div>';
@@ -2449,7 +2465,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '455f29d0f4';
+  var APP_VERSION = '8bdd731edf';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
