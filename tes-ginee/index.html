@@ -614,12 +614,24 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 .view.lepas{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important;animation:none!important}
 body.menggeser{overflow:hidden;touch-action:none}
 @media (prefers-reduced-motion:reduce){.view.lepas{transition:none!important}}
-/* tombol scan resi di kotak Hari ini */
-.banner .bscan{position:absolute;right:98px;top:18px;z-index:2;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:7px 11px;font:inherit;font-size:13px;font-weight:700}
-.banner .bscan .i{width:16px;height:16px}
-.banner .bscan:active{background:rgba(255,255,255,.26)}
-.banner .bscan.baca{opacity:.7}
-.banner .bscan.baca .i{animation:ldLompat 1s infinite ease-in-out}
+/* tombol scan bulat di tengah menu bawah */
+.nav .nscan{flex:0 0 auto;padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.nav .nscan span{width:54px;height:54px;margin-top:-26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,#2E8F66,#0E3B2D);box-shadow:0 10px 22px -8px rgba(14,59,45,.75),0 0 0 5px var(--bg,#EEF4F1)}
+.nav .nscan .i{width:24px;height:24px;stroke:#fff}
+.nav .nscan:active span{transform:scale(.94)}
+.nav .nscan[disabled] span{opacity:.6}
+.bubble.kosong{opacity:0}
+/* ikon Lainnya di kanan tombol mode gelap + animasi saat ditekan */
+.btn-more .i path{transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .2s;transform-origin:12px 12px}
+.btn-more.tekan{animation:moreTekan .45s cubic-bezier(.3,1.5,.5,1)}
+.btn-more.tekan .l1{transform:translateY(5px) rotate(45deg)}
+.btn-more.tekan .l2{opacity:0;transform:scaleX(.2)}
+.btn-more.tekan .l3{transform:translate(1px,-5px) rotate(-45deg) scaleX(1.6)}
+@keyframes moreTekan{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.btn-more.tekan,.btn-more .i path{animation:none;transition:none}}
+#v-more.bukaMenu{transform-origin:var(--ox,90%) var(--oy,40px);animation:menuBuka .38s cubic-bezier(.2,.9,.25,1) both}
+@keyframes menuBuka{from{opacity:0;transform:scale(.6);clip-path:circle(0 at var(--ox,90%) var(--oy,40px))}to{opacity:1;transform:none;clip-path:circle(150% at var(--ox,90%) var(--oy,40px))}}
+@media (prefers-reduced-motion:reduce){#v-more.bukaMenu{animation:none}}
 </style>
 </head>
 <body>
@@ -663,11 +675,10 @@ body.menggeser{overflow:hidden;touch-action:none}
   <div class="top">
     <div style="flex:1"><div class="sub" id="h-tgl"></div><h1 id="h-halo">Halo</h1></div>
     <button class="sq btn-tema" aria-label="Ganti mode terang/gelap"><svg class="i" viewBox="0 0 24 24"></svg></button>
+    <button class="sq btn-more" aria-label="Lainnya"><svg class="i" viewBox="0 0 24 24"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h10"/></svg></button>
   </div>
   <div class="banner">
     <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <button class="bscan" id="b-scan" aria-label="Scan foto resi (pesanan di luar Ginee)"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>Scan</button>
-    <input type="file" id="in-scan" accept="image/*" hidden>
     <h2>Hari ini</h2>
     <p id="b-sub">Memuat pesanan<span class="ldots" aria-hidden="true"><i></i><i></i><i></i></span></p>
     <div class="stats">
@@ -801,9 +812,10 @@ body.menggeser{overflow:hidden;touch-action:none}
   <span class="bubble" id="bubble" aria-hidden="true"></span>
   <button class="on" data-v="v-home"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5H9v5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Pesanan</button>
   <button data-v="v-hist"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>Riwayat</button>
+  <button class="nscan" id="n-scan" aria-label="Scan foto resi (pesanan di luar Ginee)"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg></span></button>
+  <input type="file" id="in-scan" accept="image/*" hidden>
   <button data-v="v-uang"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Keuangan</button>
   <button data-v="v-kal"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg>Kalkulator</button>
-  <button data-v="v-more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Lainnya</button>
 </nav>
 <div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 512 512"><path class="pr" pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92"/><path class="pl" pathLength="1" d="M244 280c44 6 76 44 104 92"/><path class="pa" pathLength="1" d="M300 386l58 6 18-56"/></svg></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1028,18 +1040,19 @@ var Core = (function () {
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== id; v.classList.toggle('back', !!back); v.style.transform = ''; });
     $('nav').hidden = id === 'v-set';
     $('nav').classList.toggle('hide', id === 'v-detail' || id === 'v-ai');
-    document.querySelectorAll('.nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === id); });
-    var aktifNav = document.querySelector('.nav button.on'); if (aktifNav) requestAnimationFrame(function () { taruhGelembung(aktifNav, true); });
+    document.querySelectorAll('.nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === id); });
+    var aktifNav = document.querySelector('.nav button.on'); $('bubble').classList.toggle('kosong', !aktifNav); if (aktifNav) requestAnimationFrame(function () { taruhGelembung(aktifNav, true); });
+    document.querySelectorAll('.btn-more').forEach(function (b) { b.classList.toggle('on', id === 'v-more'); });
     window.scrollTo(0, 0);
     if (id === 'v-hist' && !RW) muatRiwayat();
     if (id === 'v-kal' && !BY) muatKal();
     if (id === 'v-uang') { if (!UG) muatUang(); else hitungUang(); }
   }
-  document.querySelectorAll('.nav button').forEach(function (b) { b.onclick = function () { if (!navGeser.batal) go(b.dataset.v); navGeser.batal = false; }; });
+  document.querySelectorAll('.nav button[data-v]').forEach(function (b) { b.onclick = function () { if (!navGeser.batal) go(b.dataset.v); navGeser.batal = false; }; });
 
   /* ---------- navigasi bawah: gelembung kaca, bisa digeser jari ---------- */
   var navGeser = { batal: false };
-  function tombolNav() { return Array.prototype.slice.call(document.querySelectorAll('.nav button')); }
+  function tombolNav() { return Array.prototype.slice.call(document.querySelectorAll('.nav button[data-v]')); }
   function taruhGelembung(btn, halus) {
     var bb = $('bubble'); if (!btn) return;
     bb.classList.toggle('nofx', !halus);
@@ -1054,7 +1067,7 @@ var Core = (function () {
       return best;
     }
     function posX(e) { return e.clientX - nav.getBoundingClientRect().left; }
-    nav.addEventListener('pointerdown', function (e) { x0 = posX(e); geser = false; });
+    nav.addEventListener('pointerdown', function (e) { if (e.target.closest('.nscan')) return; x0 = posX(e); geser = false; });
     nav.addEventListener('pointermove', function (e) {
       if (x0 === null) return;
       var x = posX(e);
@@ -1443,6 +1456,17 @@ var Core = (function () {
     }).catch(function () { if (P === x) el.hidden = true; });
   }
   /* ---------- scan foto resi untuk pesanan di luar Ginee (mis. Shopee SIP .ph/.my/.sg) ---------- */
+  document.querySelectorAll('.btn-more').forEach(function (b) {
+    b.onclick = function () {
+      b.classList.remove('tekan'); void b.offsetWidth; b.classList.add('tekan');
+      var r = b.getBoundingClientRect(), v = $('v-more');
+      setTimeout(function () {
+        v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px');
+        go('v-more'); v.classList.remove('bukaMenu'); void v.offsetWidth; v.classList.add('bukaMenu');
+        setTimeout(function () { v.classList.remove('bukaMenu'); b.classList.remove('tekan'); }, 450);
+      }, 220);
+    };
+  });
   function kecilkanFoto(f) {   // maks 1600 px, JPEG 0.82
     return new Promise(function (ok, gagal) {
       var url = URL.createObjectURL(f), im = new Image();
@@ -1456,10 +1480,10 @@ var Core = (function () {
     });
   }
   function keB64(bl) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.readAsDataURL(bl); }); }
-  $('b-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } $('in-scan').value = ''; $('in-scan').click(); };
+  $('n-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } $('in-scan').value = ''; $('in-scan').click(); };
   $('in-scan').onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
-    var bar = $('b-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi…');
+    var bar = $('n-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi…');
     var foto;
     kecilkanFoto(f).then(function (bl) { foto = bl; return keB64(bl); })
       .then(function (d) { return rf({ action: 'ocr', images: [{ data: d, mime: 'image/jpeg' }] }); })
@@ -2105,7 +2129,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'fef494b0ff';
+  var APP_VERSION = '2c7ccf290f';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
