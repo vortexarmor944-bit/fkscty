@@ -860,6 +860,18 @@ button.krow:not(.on) .b,button.krow:not(.on) .p{opacity:.5}
 .kbtns{display:flex;gap:8px;align-items:center}
 .kbtns .hd-salin{flex:1}
 .kx{border:0;background:transparent;font:inherit;font-weight:700;color:var(--mut);padding:13px 12px;margin-top:14px}
+/* retur: pil di Riwayat + halaman sendiri */
+.hret{color:var(--mut)!important}
+.hret.ada{background:#FCEBEB;color:#A32D2D!important}
+html.dark .hret.ada{background:rgba(226,75,74,.18);color:#F7C1C1!important}
+.rtop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.rtop h1{margin:0;font-size:24px}
+.rtrow .hbd{background:#FCEBEB;color:#A32D2D}
+html.dark .rtrow .hbd{background:rgba(226,75,74,.18);color:#F7C1C1}
+.rtwa{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--hjt);color:var(--stb);flex:none}
+.rtwa svg{width:18px;height:18px}
+#retur-list{display:flex;flex-direction:column;gap:8px}
+.rtop{justify-content:flex-start!important;text-align:left}
 </style>
 </head>
 <body>
@@ -976,9 +988,8 @@ button.krow:not(.on) .b,button.krow:not(.on) .p{opacity:.5}
 <!-- ===== RIWAYAT ===== -->
 <section class="view pull" id="v-hist" hidden>
   <div class="top hhd"><div style="flex:1"><div class="sub">Semua HP</div><h1>Riwayat</h1></div><div class="seg hseg" id="seg"><span class="knob"></span><button class="on" data-d="0">Hari ini</button><button data-d="1">Kemarin</button></div></div>
-  <div class="hpils"><span class="hpil" id="h-jml">–</span><button class="toko-pil" id="h-toko" aria-expanded="false"></button><label class="hpil hcari" id="h-cari"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Cari" id="h-q" aria-label="Cari resi, pesanan, atau tipe mobil"></label></div>
+  <div class="hpils"><span class="hpil" id="h-jml">–</span><button class="toko-pil" id="h-toko" aria-expanded="false"></button><button class="hpil hret" id="h-retur"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span id="h-retur-n">Retur · –</span></button><label class="hpil hcari" id="h-cari"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Cari" id="h-q" aria-label="Cari resi, pesanan, atau tipe mobil"></label></div>
   <div class="cats-wrap tutup" id="h-tot-wrap"><div class="cats" id="h-tot"></div></div>
-  <div class="retur" id="retur" hidden><div class="rhd"><b>Retur</b><span class="num" id="retur-n"></span></div><div class="list" id="retur-list"></div></div>
   <div class="hinfo"><span class="sub" id="h-info"></span></div>
   <div class="list" id="h-list"></div>
 </section>
@@ -986,6 +997,11 @@ button.krow:not(.on) .b,button.krow:not(.on) .p{opacity:.5}
 <div class="hd-sheet" id="hd-sheet" role="dialog" aria-label="Detail resi"><div class="grip" aria-hidden="true"></div><div id="hd-isi"></div></div>
 
 <!-- ===== KALKULATOR ===== -->
+<section class="view pull" id="v-retur" hidden>
+  <div class="dtop rtop"><button class="sq" id="rt-back" aria-label="Kembali"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1>Retur</h1><div class="sub" id="retur-n">–</div></div></div>
+  <div class="list" id="retur-list"></div>
+</section>
+
 <section class="view pull" id="v-kal" hidden>
   <div class="top"><div style="flex:1"><div class="sub">Harga TOV</div><h1>Bayar supplier</h1></div></div>
   <div class="hpils"><button class="hpil" id="k-rentang"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span id="k-rtx">–</span></button><button class="hpil" id="k-semua"><svg class="i" viewBox="0 0 24 24"><path d="M3 12.5l4 4L15 8"/><path d="M11 16.5l1 0L21 8"/></svg><span id="k-stx">Kosongkan</span></button></div>
@@ -1328,7 +1344,8 @@ var Core = (function () {
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== id; v.classList.toggle('back', !!back); v.style.transform = ''; });
     $('nav').hidden = id === 'v-set';
     $('nav').classList.toggle('hide', id === 'v-detail' || id === 'v-ai');
-    document.querySelectorAll('.nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === id); });
+    var navId = id === 'v-retur' ? 'v-hist' : id;
+    document.querySelectorAll('.nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === navId); });
     var aktifNav = document.querySelector('.nav button.on'); $('bubble').classList.toggle('kosong', !aktifNav); if (aktifNav) requestAnimationFrame(function () { taruhGelembung(aktifNav, true); });
     window.scrollTo(0, 0);
     if (id === 'v-hist' && !RW) muatRiwayat();
@@ -2453,7 +2470,7 @@ var Core = (function () {
 
   /* ---------- geser dari tepi kiri untuk kembali (halaman ikut jari) ---------- */
   (function () {
-    var TEPI = 28, TOMBOL = { 'v-detail': 'btn-back', 'v-set': 'btn-set-back', 'v-ai': 'ai-back' };
+    var TEPI = 28, TOMBOL = { 'v-detail': 'btn-back', 'v-set': 'btn-set-back', 'v-ai': 'ai-back', 'v-retur': 'rt-back' };
     var v = null, tb = null, x0 = 0, y0 = 0, dx = 0, t0 = 0, arah = '';
     function tombol() { var id = TOMBOL[viewNow], b = id && $(id); return b && !b.hidden ? b : null; }
     addEventListener('touchstart', function (e) {
@@ -2635,7 +2652,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'c176b1ddd1';
+  var APP_VERSION = 'df31372128';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
@@ -2662,15 +2679,15 @@ var Core = (function () {
     return 'RETUR\n\n' + Core.captionResi(x) + '\n\nNO. PESANAN :\n' + String(x.o.pesanan || '').toUpperCase();
   }
   function renderRetur() {
+    var n = RT ? RT.length : 0;
+    $('h-retur-n').textContent = 'Retur · ' + (RT ? n : '–'); $('h-retur').classList.toggle('ada', n > 0);
     if (!RT) return;
-    $('retur').hidden = !RT.length;
-    $('retur-n').textContent = RT.length + ' pesanan · 30 hari';
-    $('retur-list').innerHTML = RT.map(function (x, i) {
-      return '<button class="oc rt" data-r="' + i + '">' + thumb(x) + '<div class="body face"><div class="t">' + esc(judulX(x)) + '</div><div class="v">' + esc(subX(x)) + '</div>' +
-        '<div class="meta"><span class="pill err">Retur</span><span class="pill plain">' + esc(x.resi || x.o.pesanan) + '</span></div></div>' +
-        '<span class="go" aria-hidden="true">' + ikon('<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>') + '</span></button>';
-    }).join('');
-    $('retur-list').querySelectorAll('.rt').forEach(function (bt) {
+    $('retur-n').textContent = n + ' pesanan · 30 hari terakhir';
+    $('retur-list').innerHTML = n ? RT.map(function (x, i) {
+      return '<button class="hrow rtrow" data-r="' + i + '" style="--i:' + Math.min(i, 8) + '"><span class="hbd">' + esc(x.kodeToko || String(x.grup || '').split(' ')[0] || 'R') + '</span><div class="b"><div class="t">' + esc(judulX(x)) + '</div><div class="s">' + esc([x.items[0] && x.items[0].warna, x.ekspedisi || x.o.kurir, x.resi || x.o.pesanan].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<span class="rtwa" aria-label="Kirim ke WA">' + ikon('<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>') + '</span></button>';
+    }).join('') : '<div class="note empty">Tidak ada retur dalam 30 hari terakhir.</div>';
+    $('retur-list').querySelectorAll('.rtrow').forEach(function (bt) {
       bt.onclick = function () {
         var t = captionRetur(RT[+bt.dataset.r]);
         if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
@@ -2678,6 +2695,9 @@ var Core = (function () {
       };
     });
   }
+  $('h-retur').onclick = function () { go('v-retur'); if (!RT) muatRetur(true); };
+  $('rt-back').onclick = function () { go('v-hist', true); };
+
   setInterval(function () { if (document.visibilityState === 'visible' && cfg) muatRetur(); }, 30 * 60000);
 
   /* ---------- unduh semua label jadi satu PDF (cadangan) ---------- */
