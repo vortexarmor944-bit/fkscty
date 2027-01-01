@@ -621,17 +621,22 @@ body.menggeser{overflow:hidden;touch-action:none}
 .nav .nscan:active span{transform:scale(.94)}
 .nav .nscan[disabled] span{opacity:.6}
 .bubble.kosong{opacity:0}
-/* ikon Lainnya di kanan tombol mode gelap + animasi saat ditekan */
-.btn-more .i path{transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .2s;transform-origin:12px 12px}
-.btn-more.tekan{animation:moreTekan .45s cubic-bezier(.3,1.5,.5,1)}
-.btn-more.tekan .l1{transform:translateY(5px) rotate(45deg)}
-.btn-more.tekan .l2{opacity:0;transform:scaleX(.2)}
-.btn-more.tekan .l3{transform:translate(1px,-5px) rotate(-45deg) scaleX(1.6)}
-@keyframes moreTekan{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.btn-more.tekan,.btn-more .i path{animation:none;transition:none}}
-#v-more.bukaMenu{transform-origin:var(--ox,90%) var(--oy,40px);animation:menuBuka .38s cubic-bezier(.2,.9,.25,1) both}
-@keyframes menuBuka{from{opacity:0;transform:scale(.6);clip-path:circle(0 at var(--ox,90%) var(--oy,40px))}to{opacity:1;transform:none;clip-path:circle(150% at var(--ox,90%) var(--oy,40px))}}
-@media (prefers-reduced-motion:reduce){#v-more.bukaMenu{animation:none}}
+/* ikon Lainnya: ☰ berubah jadi ✕ saat panel terbuka */
+.btn-more .i path{transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .2s;transform-origin:12px 12px}
+.btn-more.buka .l1{transform:translateY(5px) rotate(45deg)}
+.btn-more.buka .l2{opacity:0;transform:scaleX(.2)}
+.btn-more.buka .l3{transform:translate(1px,-5px) rotate(-45deg) scaleX(1.6)}
+.btn-more:active{transform:scale(.9)}
+/* panel Lainnya naik dari bawah */
+.sheet-bg{position:fixed;inset:0;z-index:70;background:rgba(6,20,15,.38);opacity:0;transition:opacity .3s ease}
+body.lembar .sheet-bg{opacity:1}
+#v-more.sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-width:440px;margin:0 auto;max-height:86vh;overflow:auto;border-radius:28px 28px 0 0;background:var(--bg);padding:8px 18px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px -18px rgba(5,20,15,.6);animation:none;transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+body.lembar #v-more.sheet{transform:none}
+#v-more.sheet.turun{transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.9,.6)}
+#v-more .grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
+#v-more:not(.sheet) .grip{display:none}
+body.lembar{overflow:hidden}
+@media (prefers-reduced-motion:reduce){#v-more.sheet,.sheet-bg,.btn-more .i path{transition:none}}
 </style>
 </head>
 <body>
@@ -797,8 +802,10 @@ body.menggeser{overflow:hidden;touch-action:none}
 </section>
 
 <!-- ===== LAINNYA ===== -->
+<div class="sheet-bg" id="sheet-bg" hidden></div>
 <section class="view" id="v-more" hidden>
-  <div class="top"><div style="flex:1"><div class="sub">ResiFlow Tes Ginee</div><h1>Lainnya</h1></div></div>
+  <div class="grip" aria-hidden="true"></div>
+  <div class="top"><div style="flex:1"><div class="sub">ResiFlow Tes Ginee</div><h1>Lainnya</h1></div><button class="sq btn-more buka" aria-label="Tutup"><svg class="i" viewBox="0 0 24 24"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h10"/></svg></button></div>
   <div class="menu">
     <a class="mi" href="../"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg><div><b>Scan foto resi, input manual, Tangerang</b><span>Buka ResiFlow utama</span></div></a>
     <button class="mi" id="m-set"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><div><b>Pengaturan</b><span>Server tes, PIN, dan database ResiFlow</span></div></button>
@@ -1036,13 +1043,12 @@ var Core = (function () {
   var URUT = ['v-home', 'v-hist', 'v-uang', 'v-kal', 'v-more', 'v-ai'], viewNow = 'v-home';
   function go(id, back) {
     if (back === undefined && URUT.indexOf(id) >= 0 && URUT.indexOf(viewNow) >= 0) back = URUT.indexOf(id) < URUT.indexOf(viewNow);
-    viewNow = id;
+    viewNow = id; tutupLainnya(true);
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== id; v.classList.toggle('back', !!back); v.style.transform = ''; });
     $('nav').hidden = id === 'v-set';
     $('nav').classList.toggle('hide', id === 'v-detail' || id === 'v-ai');
     document.querySelectorAll('.nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === id); });
     var aktifNav = document.querySelector('.nav button.on'); $('bubble').classList.toggle('kosong', !aktifNav); if (aktifNav) requestAnimationFrame(function () { taruhGelembung(aktifNav, true); });
-    document.querySelectorAll('.btn-more').forEach(function (b) { b.classList.toggle('on', id === 'v-more'); });
     window.scrollTo(0, 0);
     if (id === 'v-hist' && !RW) muatRiwayat();
     if (id === 'v-kal' && !BY) muatKal();
@@ -1100,7 +1106,7 @@ var Core = (function () {
     $('btn-set-back').hidden = !cfg; go('v-set');
   }
   $('m-set').onclick = bukaSet;
-  $('btn-set-back').onclick = function () { go('v-more', true); };
+  $('btn-set-back').onclick = function () { go('v-home', true); bukaLainnya(); };
   $('btn-set').onclick = function () {
     cfg = { url: $('g-url').value.trim(), pin: $('g-pin').value.trim(), operator: $('g-op').value.trim(), rurl: $('g-rurl').value.trim(), rpin: $('g-rpin').value.trim() };
     msg($('set-msg'), 'info', 'Mengecek…');
@@ -1456,17 +1462,23 @@ var Core = (function () {
     }).catch(function () { if (P === x) el.hidden = true; });
   }
   /* ---------- scan foto resi untuk pesanan di luar Ginee (mis. Shopee SIP .ph/.my/.sg) ---------- */
-  document.querySelectorAll('.btn-more').forEach(function (b) {
-    b.onclick = function () {
-      b.classList.remove('tekan'); void b.offsetWidth; b.classList.add('tekan');
-      var r = b.getBoundingClientRect(), v = $('v-more');
-      setTimeout(function () {
-        v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px');
-        go('v-more'); v.classList.remove('bukaMenu'); void v.offsetWidth; v.classList.add('bukaMenu');
-        setTimeout(function () { v.classList.remove('bukaMenu'); b.classList.remove('tekan'); }, 450);
-      }, 220);
-    };
-  });
+  /* ---------- Lainnya: panel naik dari bawah, tutup dengan ✕ ---------- */
+  var lainnyaBuka = false;
+  function bukaLainnya() {
+    var v = $('v-more'); if (lainnyaBuka) return; lainnyaBuka = true;
+    v.classList.remove('turun'); v.classList.add('sheet'); v.hidden = false; $('sheet-bg').hidden = false;
+    document.querySelectorAll('.btn-more').forEach(function (b) { b.classList.add('buka'); });
+    requestAnimationFrame(function () { document.body.classList.add('lembar'); });
+  }
+  function tutupLainnya(langsung) {
+    var v = $('v-more'); if (!lainnyaBuka) return; lainnyaBuka = false;
+    document.body.classList.remove('lembar');
+    document.querySelectorAll('.btn-more').forEach(function (b) { b.classList.remove('buka'); });
+    var akhir = function () { if (lainnyaBuka) return; v.hidden = true; v.classList.remove('sheet', 'turun'); $('sheet-bg').hidden = true; };
+    if (langsung) return akhir();
+    v.classList.add('turun'); setTimeout(akhir, 320);
+  }
+  document.querySelectorAll('.btn-more').forEach(function (b) { b.onclick = function () { lainnyaBuka ? tutupLainnya() : bukaLainnya(); }; });
   function kecilkanFoto(f) {   // maks 1600 px, JPEG 0.82
     return new Promise(function (ok, gagal) {
       var url = URL.createObjectURL(f), im = new Image();
@@ -1793,7 +1805,7 @@ var Core = (function () {
   /* ---------- mode bayangan: caption AI vs yang dikirim operator (Laporan ResiFlow). Hanya membaca. ---------- */
   var AIC = { h: 7, hasil: null, f: 'semua' };
   $('m-ai').onclick = function () { go('v-ai'); };
-  $('ai-back').onclick = function () { go('v-more', true); };
+  $('ai-back').onclick = function () { go('v-home', true); bukaLainnya(); };
   $('ai-rentang').querySelectorAll('button').forEach(function (b) { b.onclick = function () { AIC.h = +b.dataset.h; $('ai-rentang').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
   function aiProg(p) { $('ai-prog').hidden = p == null; if (p != null) $('ai-prog').firstChild.style.width = Math.round(p * 100) + '%'; }
   function jeda(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -2129,7 +2141,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '2c7ccf290f';
+  var APP_VERSION = '36c9026341';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
