@@ -614,6 +614,12 @@ html.dark .skb::after{background:linear-gradient(90deg,transparent,rgba(255,255,
 .view.lepas{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important;animation:none!important}
 body.menggeser{overflow:hidden;touch-action:none}
 @media (prefers-reduced-motion:reduce){.view.lepas{transition:none!important}}
+/* tombol scan resi di kotak Hari ini */
+.banner .bscan{position:absolute;right:98px;top:18px;z-index:2;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:7px 11px;font:inherit;font-size:13px;font-weight:700}
+.banner .bscan .i{width:16px;height:16px}
+.banner .bscan:active{background:rgba(255,255,255,.26)}
+.banner .bscan.baca{opacity:.7}
+.banner .bscan.baca .i{animation:ldLompat 1s infinite ease-in-out}
 </style>
 </head>
 <body>
@@ -660,6 +666,8 @@ body.menggeser{overflow:hidden;touch-action:none}
   </div>
   <div class="banner">
     <svg class="cover logo" viewBox="0 0 512 512" aria-hidden="true"><path pathLength="1" d="M172 392V124h92a78 78 0 0 1 0 156h-92" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path pathLength="1" d="M244 280c44 6 76 44 104 92" fill="none" stroke="#3DDC97" stroke-width="50" stroke-linecap="round"/><path pathLength="1" d="M300 386l58 6 18-56" fill="none" stroke="#3DDC97" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button class="bscan" id="b-scan" aria-label="Scan foto resi (pesanan di luar Ginee)"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>Scan</button>
+    <input type="file" id="in-scan" accept="image/*" hidden>
     <h2>Hari ini</h2>
     <p id="b-sub">Memuat pesanan<span class="ldots" aria-hidden="true"><i></i><i></i><i></i></span></p>
     <div class="stats">
@@ -1412,6 +1420,7 @@ var Core = (function () {
     $('d-pes').textContent = x.o.pesanan || '—';
     msg($('d-msg'));
     renderDet(); go('v-detail');
+    if (x.scan) { P.blob = x.fotoBlob; $('d-label').innerHTML = '<img class="awb img" alt="Foto resi" src="' + x.fotoUrl + '">'; return; }
     if (x.instan && x.o.status === 'READY_TO_SHIP') muatJadwal(x);
     if (x.instan) { if (x.o.status !== 'READY_TO_SHIP') tombolKirim(); else if (x.resi) ambilLabel(); else $('d-label').innerHTML = '<div class="awb wait"><b>' + esc(x.layanan) + '</b><span>Instant/sameday: pakai No. pesanan, tanpa label resi.</span></div>'; return; }
     if (!x.resi) { tombolKirim(); return; }
@@ -1432,6 +1441,47 @@ var Core = (function () {
         el.innerHTML = '<span class="jl">Jadwal jemput</span><b>Tidak tercatat</b><small>Pengiriman tidak diatur lewat web tes. Lihat jamnya di aplikasi Shopee → Lihat Rincian Pickup.</small>';
       }
     }).catch(function () { if (P === x) el.hidden = true; });
+  }
+  /* ---------- scan foto resi untuk pesanan di luar Ginee (mis. Shopee SIP .ph/.my/.sg) ---------- */
+  function kecilkanFoto(f) {   // maks 1600 px, JPEG 0.82
+    return new Promise(function (ok, gagal) {
+      var url = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (bl) { bl ? ok(bl) : gagal(new Error('Foto tidak bisa dibaca')); }, 'image/jpeg', 0.82);
+      };
+      im.onerror = function () { gagal(new Error('Foto tidak bisa dibuka')); }; im.src = url;
+    });
+  }
+  function keB64(bl) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.readAsDataURL(bl); }); }
+  $('b-scan').onclick = function () { if (!db) { toast('Database ResiFlow belum dimuat'); return; } $('in-scan').value = ''; $('in-scan').click(); };
+  $('in-scan').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var bar = $('b-scan'); bar.disabled = true; bar.classList.add('baca'); toast('Membaca resi…');
+    var foto;
+    kecilkanFoto(f).then(function (bl) { foto = bl; return keB64(bl); })
+      .then(function (d) { return rf({ action: 'ocr', images: [{ data: d, mime: 'image/jpeg' }] }); })
+      .then(function (j) { bukaScan(j.data || {}, foto); })
+      .catch(function (e) { toast(/KUOTA_HABIS/.test(e.message) ? 'Kuota baca foto hari ini habis' : /AI_SIBUK/.test(e.message) ? 'Server AI sedang penuh, coba lagi' : 'Gagal membaca resi: ' + e.message); })
+      .then(function () { bar.disabled = false; bar.classList.remove('baca'); });
+  };
+  function bukaScan(d, foto) {
+    var prod = Array.isArray(d.produk) && d.produk.length ? d.produk : (d.judul_produk || d.variasi ? [d] : [{}]);
+    var o = { orderId: 'SCAN-' + Date.now(), channel: 'SHOPEE_ID', toko: '', status: 'READY_TO_SHIP', statusAsli: '', pesanan: String(d.no_pesanan || '').replace(/\s/g, '').toUpperCase(),
+      dibuat: new Date().toISOString(), kirimSebelum: '', kurir: String(d.ekspedisi_tertulis || ''), resi: String(d.nomor_resi || '').replace(/\s/g, '').toUpperCase(), catatan: '',
+      items: prod.map(function (p) { return { judul: p.judul_produk || '', variasi: p.variasi || '', qty: Math.max(1, parseInt(p.qty, 10) || 1), foto: '' }; }) };
+    var x = siapkan(o), pengirim = String(d.nama_pengirim || '');
+    // resi Shopee SIP ("Penjual Program Flexi") = toko Vortex Armor (TX)
+    var shop = /flexi/i.test(pengirim) ? (db.toko || []).filter(function (t) { return String(t.kode).toUpperCase() === 'TX'; })[0] || { kode: 'TX' } : Core.detectShop(pengirim, db.toko);
+    if (shop) { x.kodeToko = shop.kode; x.items.forEach(function (it) { it.warna = warnaDari(it, it.jenis, shop); }); }
+    x.grup = (x.kodeToko || '?') + ' ' + x.plat;
+    x.scan = true; x.fotoBlob = foto; x.fotoUrl = URL.createObjectURL(foto);
+    buka(x); $('d-sub').textContent = 'Dari scan foto' + (pengirim ? ' · ' + pengirim : '');
+    rf({ action: 'bacaPesanan', pesanan: [{ id: o.orderId, catatan: '', items: o.items.map(function (it) { return { judul: it.judul, variasi: it.variasi }; }) }] })
+      .then(function (j) { var h = (j.hasil || {})[o.orderId]; if (!h || P !== x) return; AI[o.orderId] = h; terapkanAI(x); renderDet(); cap(); })
+      .catch(function () {});
   }
   function ambilLabel() {
     var ini = P;
@@ -2055,7 +2105,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'b891a3b5c7';
+  var APP_VERSION = 'fef494b0ff';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
