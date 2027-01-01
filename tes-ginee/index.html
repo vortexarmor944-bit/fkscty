@@ -892,6 +892,28 @@ html.dark .pill.rtp{background:rgba(226,75,74,.18);color:#F7C1C1}
 .at-btns button{flex:1;border:0;border-radius:14px;padding:12px 8px;font:inherit;font-size:13px;font-weight:700;background:var(--card);color:var(--hjt);box-shadow:var(--sh)}
 html.dark .at-btns button{color:var(--ink)}
 .at-btns button:disabled{opacity:.5}
+/* koreksi AI + contoh tetap */
+.aic.bisa{cursor:pointer;transition:transform .15s var(--ease)}
+.aic.bisa:active{transform:scale(.985)}
+.aic-tap{margin-top:10px;font-size:12.5px;font-weight:700;color:var(--hjt)}
+html.dark .aic-tap{color:var(--stb)}
+.aic-ok{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:var(--okbg);color:var(--hjt);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700}
+.aic-ok svg{width:15px;height:15px}
+html.dark .aic-ok{color:var(--stb)}
+.ak-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ak-chips button{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;background:var(--card);color:var(--hjt);box-shadow:var(--sh)}
+html.dark .ak-chips button{color:var(--ink)}
+.ak-ket{margin:12px 2px 0;line-height:1.5}
+.at-sec{margin:22px 2px 8px}
+.at-sec b{display:block;font-size:16px}
+.at-sec .sub{display:block;margin-top:2px;line-height:1.45}
+.at-list{display:flex;flex-direction:column;gap:8px;padding-bottom:20px}
+.at-row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--sh)}
+.at-row .b{flex:1;min-width:0}
+.at-row b{display:block;font-size:14px}
+.at-row small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-del{flex:none;border:0;background:#FCEBEB;color:#A32D2D;border-radius:12px;min-width:38px;height:38px;display:grid;place-items:center;font:inherit;font-size:12px;font-weight:800;padding:0 10px}
+.at-del svg{width:17px;height:17px}
 </style>
 </head>
 <body>
@@ -1068,6 +1090,8 @@ html.dark .at-btns button{color:var(--ink)}
   <div class="sub at-info" id="at-info">–</div>
   <button class="cta block" id="at-simpan">Simpan aturan</button>
   <div class="at-btns"><button id="at-bawaan">Kembalikan bawaan</button><button id="at-contoh">Perbarui contoh sekarang</button></div>
+  <div class="at-sec"><b>Contoh tetap · <span class="num" id="at-tetap-n">–</span></b><span class="sub">Hasil koreksi dari Cek ketepatan AI. Selalu diberikan ke AI kalau pesanannya mirip.</span></div>
+  <div class="at-list" id="at-tetap"></div>
 </section>
 
 <section class="view" id="v-ai" hidden>
@@ -2341,7 +2365,24 @@ var Core = (function () {
     AT = d; $('at-teks').value = d.aturan;
     $('at-info').textContent = 'Contoh dari operator: ' + d.contoh + ' pesanan' + (d.diperbarui ? ' · diperbarui ' + d.diperbarui.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2') : ' · belum pernah diisi') + (d.diubah ? ' · aturan sudah diubah' : ' · aturan bawaan');
   }
-  function muatAturan() { msg($('at-msg'), 'info', 'Memuat aturan' + titik()); return api({ action: 'aiAturan' }).then(function (d) { msg($('at-msg')); renderAturan(d); }).catch(function (e) { msg($('at-msg'), 'err', esc(e.message)); }); }
+  function muatAturan() {
+    msg($('at-msg'), 'info', 'Memuat aturan' + titik());
+    api({ action: 'aiTetap' }).then(renderTetap).catch(function () {});
+    return api({ action: 'aiAturan' }).then(function (d) { msg($('at-msg')); renderAturan(d); }).catch(function (e) { msg($('at-msg'), 'err', esc(e.message)); });
+  }
+  function renderTetap(d) {
+    var L = d.tetap || [];
+    $('at-tetap-n').textContent = L.length;
+    $('at-tetap').innerHTML = L.length ? L.map(function (e) {
+      return '<div class="at-row"><div class="b"><b>' + esc(e.t) + '</b><small>' + esc(String(e.p).split('\n')[0].split(' | ')[0].slice(0, 70)) + '</small></div><button class="at-del" data-id="' + esc(e.id) + '" aria-label="Hapus contoh ' + esc(e.t) + '">' + ikon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></div>';
+    }).join('') : '<div class="note empty">Belum ada. Ketuk pesanan yang beda di Cek ketepatan AI untuk menambah.</div>';
+    $('at-tetap').querySelectorAll('.at-del').forEach(function (b) {
+      b.onclick = function () {
+        if (!b.classList.contains('yakin')) { b.classList.add('yakin'); b.textContent = 'Hapus?'; setTimeout(function () { if (b.isConnected && b.classList.contains('yakin')) { b.classList.remove('yakin'); b.innerHTML = ikon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'); } }, 3000); return; }
+        b.disabled = true; api({ action: 'aiTetapHapus', id: b.dataset.id }).then(function (r) { renderTetap(r); toast('Contoh dihapus', true); }).catch(function (e) { toast(e.message); b.disabled = false; });
+      };
+    });
+  }
   $('m-aturan').onclick = function () { go('v-aturan'); muatAturan(); };
   $('at-back').onclick = function () { go('v-more', true); };
   $('at-simpan').onclick = function () {
@@ -2434,11 +2475,35 @@ var Core = (function () {
     var L = d.filter(function (x) { return AIC.f === 'semua' ? Object.keys(x.beda).length : x.beda[AIC.f]; });
     var NM = { tipe: 'Tipe mobil', varian: 'Varian warna', toko: 'Kode toko', catatan: 'Catatan' };
     $('ai-list').innerHTML = L.length ? L.map(function (x, i) {
-      return '<div class="aic" style="--i:' + Math.min(i, 12) + '"><div class="aic-h"><b>' + esc(x.lap.tipe.split('\n')[0].replace(/^\s*\d+\.\s*/, '') || judulX(x)) + '</b><span>' + esc(x.kodeToko || '?') + ' · ' + esc(x.lap.tgl.slice(8) + '/' + x.lap.tgl.slice(5, 7)) + ' · ' + esc(x.resi || x.o.pesanan) + '</span></div>' +
+      return '<div class="aic' + (x.beda.tipe ? ' bisa' : '') + '" data-i="' + i + '" style="--i:' + Math.min(i, 12) + '"' + (x.beda.tipe ? ' role="button" tabindex="0"' : '') + '><div class="aic-h"><b>' + esc(x.lap.tipe.split('\n')[0].replace(/^\s*\d+\.\s*/, '') || judulX(x)) + '</b><span>' + esc(x.kodeToko || '?') + ' · ' + esc(x.lap.tgl.slice(8) + '/' + x.lap.tgl.slice(5, 7)) + ' · ' + esc(x.resi || x.o.pesanan) + '</span></div>' +
         (x.o.catatan ? '<div class="aic-n">Catatan pembeli: “' + esc(x.o.catatan) + '”</div>' : '') +
         '<div class="aic-n">' + esc(x.o.items.map(function (it) { return it.variasi; }).join(' + ')) + '</div>' +
-        Object.keys(x.beda).map(function (k) { return '<div class="aic-r"><span>' + NM[k] + '</span><div><i class="ai">AI</i>' + esc(x.beda[k][0]) + '</div><div><i class="op">Operator</i>' + esc(x.beda[k][1]) + '</div></div>'; }).join('') + '</div>';
+        Object.keys(x.beda).map(function (k) { return '<div class="aic-r"><span>' + NM[k] + '</span><div><i class="ai">AI</i>' + esc(x.beda[k][0]) + '</div><div><i class="op">Operator</i>' + esc(x.beda[k][1]) + '</div></div>'; }).join('') +
+        (x.diajar ? '<div class="aic-ok">' + ikon('<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>') + 'Sudah diajarkan ke AI: ' + esc(x.diajar) + '</div>' : x.beda.tipe ? '<div class="aic-tap">Ketuk untuk membetulkan tipe ›</div>' : '') + '</div>';
     }).join('') : '<div class="note empty">' + (d.length ? 'Tidak ada yang beda di bagian ini 🎉' : 'Belum ada pesanan yang bisa dibandingkan.') + '</div>';
+    $('ai-list').querySelectorAll('.aic.bisa').forEach(function (el) {
+      var buka = function () { aiKoreksiBuka(L[+el.dataset.i]); };
+      el.onclick = buka; el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(); } };
+    });
+  }
+  function aiKoreksiBuka(x) {
+    if (!x || !x.beda.tipe) return;
+    var ai = x.beda.tipe[0], op = x.beda.tipe[1];
+    $('hd-isi').innerHTML = '<div class="hd-top"><div><b>Tipe yang benar</b><span>AI menulis: ' + esc(ai || '–') + '</span></div></div>' +
+      '<label class="kfld">Tulis tipe yang benar<input id="ak-in" value="' + esc(op) + '" autocapitalize="characters"></label>' +
+      '<div class="ak-chips"><button data-v="op">Pakai tulisan operator</button><button data-v="ai">Pakai tulisan AI</button></div>' +
+      '<p class="sub ak-ket">Disimpan sebagai contoh tetap: setiap ada pesanan mirip, AI akan meniru jawaban ini.</p>' +
+      '<button class="hd-salin" id="ak-simpan">Simpan jadi contoh AI</button>';
+    $('hd-isi').querySelectorAll('.ak-chips button').forEach(function (b) { b.onclick = function () { $('ak-in').value = b.dataset.v === 'op' ? op : ai; }; });
+    $('ak-simpan').onclick = function () {
+      var t = $('ak-in').value.trim().toUpperCase(), b = $('ak-simpan');
+      if (!t) { toast('Tipe tidak boleh kosong'); return; }
+      b.disabled = true; b.textContent = 'Menyimpan' + titik();
+      api({ action: 'aiKoreksi', tipe: t, catatan: x.o.catatan || '', items: x.o.items.map(function (it) { return { judul: it.judul, variasi: it.variasi }; }) })
+        .then(function () { x.diajar = t; rwTutup(); toast('Diajarkan ke AI', true); renderAIC(); })
+        .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = 'Simpan jadi contoh AI'; });
+    };
+    $('hd-bg').hidden = false; requestAnimationFrame(function () { $('hd-bg').classList.add('on'); $('hd-sheet').classList.add('on'); });
   }
   function hitungPersen(el, ke) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = Math.round(ke) + '%'; return; }
@@ -2714,7 +2779,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '7115f6acf2';
+  var APP_VERSION = '766785520c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
