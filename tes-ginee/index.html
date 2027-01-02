@@ -953,8 +953,13 @@ button.rw:active{opacity:.6}
 .dx .block:first-child,.dx .kv,.dx .tgrblk{margin-top:10px}
 .dx-ok{width:100%;margin-top:18px;flex:none}
 html.dark .dock .cta.tgr:not(.done){background:var(--stb);color:var(--hjt)}
-/* Semua toko mentok kanan, sejajar tepi kartu */
-.pilrow:has(.tgr-box.pil) #toko-pil{margin-left:auto}
+/* PDF dan Semua toko sama lebar, ada jarak di tengah; nama toko panjang dipotong */
+.pilrow:has(.tgr-box.pil){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(8px,calc(33.3vw - 110px),20px)}
+.pilrow:has(.tgr-box.pil) :is(.tb-pil,#toko-pil){width:100%;box-sizing:border-box;justify-content:center;padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}
+#toko-pil .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tb-pil .tb-dot{flex:none}
+.pilrow .tb-pil b{margin-left:0;padding:0 8px}
+@media (max-width:380px){.pilrow:has(.tgr-box.pil) :is(.tb-pil,#toko-pil){font-size:12px;gap:4px;padding-top:7px;padding-bottom:7px}}
 </style>
 </head>
 <body>
@@ -1706,7 +1711,7 @@ var Core = (function () {
     $('cats').innerHTML = html; $('cats').querySelectorAll('.cat').forEach(function (b, i) { b.style.setProperty('--n', i); });
     $('cats').querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { fToko = b.dataset.s; renderCats(); renderOrders(); }; });
     var tp = $('toko-pil'), nm = fToko === 'semua' ? 'Semua toko' : fToko.slice(fToko.split(' ')[0].length + 1) || fToko;
-    tp.innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + esc(nm) + ' · ' + (fToko === 'semua' ? semua.length : (g[fToko] || 0)) + ' <span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
+    tp.innerHTML = ikon('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>') + '<span class="nm">' + esc(nm) + '</span><span>· ' + (fToko === 'semua' ? semua.length : (g[fToko] || 0)) + '</span><span class="cv">' + ikon('<path d="M6 9l6 6 6-6"/>') + '</span>';
     tp.classList.toggle('buka', tokoBuka); tp.setAttribute('aria-expanded', tokoBuka ? 'true' : 'false');
     $('cats-wrap').classList.toggle('tutup', !tokoBuka);
     tp.onclick = function () { tokoBuka = !tokoBuka; tp.classList.toggle('buka', tokoBuka); tp.setAttribute('aria-expanded', tokoBuka ? 'true' : 'false'); $('cats-wrap').classList.toggle('tutup', !tokoBuka); };
@@ -2205,7 +2210,7 @@ var Core = (function () {
     var ik = '<svg class="tb-ik" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
     box.innerHTML = taJam === null
       ? (minggu ? '<span class="tb-pil">' + ik + 'PDF · Minggu libur</span>'
-        : n ? '<button class="tb-pil on" id="tb-buat"><i class="tb-dot"></i>PDF ' + jamBerikut() + ' · ' + n + ' resi <b>Buat</b></button>'
+        : n ? '<button class="tb-pil on" id="tb-buat"><i class="tb-dot"></i>PDF ' + jamBerikut() + ' · ' + n + ' <b>Buat</b></button>'
         : '<span class="tb-pil">' + ik + 'PDF ' + jamBerikut() + ' · 0</span>')
       : '<div class="tb-h"><b>PDF Tangerang (TES)</b><span>' + n + ' resi menunggu</span></div><div class="tb-sub">PDF per jam berapa?</div><div class="types">' + ['09.00', '12.00', '16.00'].map(function (j) { return '<button class="ty' + (j === taJam ? ' on' : '') + '" data-j="' + j + '">' + j + '</button>'; }).join('') +
           '</div><div class="tb-row"><button class="tb-btn" id="tb-go">Buat "Per jam ' + taJam + '.pdf"</button><button class="tb-x" id="tb-x">Batal</button></div>';
@@ -2832,7 +2837,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '3db9e7ac83';
+  var APP_VERSION = 'd3c34e91eb';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
