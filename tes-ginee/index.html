@@ -1329,11 +1329,13 @@ var Core = (function () {
       return u.charAt(0) + u.slice(1).toLowerCase();
     }).join(' ');
   }
+  // cover motor Tangerang tidak punya varian bahan: anggap Plastik 80 mikron (operator tetap bisa ganti)
+  function coverAwal(it) { return jenisCover(it.judul + ' ' + it.variasi) || (it.jenis === 'motor' ? 'Plastik 80' : ''); }
   function namaBarang(it) { return (((it.cover || '').indexOf('Plastik') === 0 ? 'Plastik' : it.cover) + ' ' + judulTipe(it.mobil)).trim(); }
   function siapTgr(x) {   // isi awal jenis cover & tahun (tahun hanya dari catatan pembeli)
     if (!isTgr(x) || x.tgrSiap) return x;
     var th = (/\b(19[5-9]\d|20[0-4]\d)\b/.exec(x.o.catatan || '') || [])[1] || '';
-    x.items.forEach(function (it) { if (it.cover === undefined) it.cover = jenisCover(it.judul + ' ' + it.variasi); if (it.tahun === undefined) it.tahun = th; });
+    x.items.forEach(function (it) { if (it.cover === undefined) it.cover = coverAwal(it); if (it.tahun === undefined) it.tahun = th; });
     if (x.penerima === undefined) x.penerima = x.o.penerima || '';
     x.tgrUid = x.tgrUid || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     x.tgrSiap = true; return x;
@@ -1525,6 +1527,7 @@ var Core = (function () {
       it.mobilDb = it.mobil; it.mobil = tipe; it.ai = t; it.tipeBaru = !t.tipe_db;
       if (t.jenis === 'motor' || t.jenis === 'mobil') it.jenis = t.jenis;
     });
+    if (isTgr(x)) x.items.forEach(function (it) { if (it.jenis === 'motor' && !it.cover) it.cover = 'Plastik 80'; });
     x.catatan = String(r.catatan_lain || '').trim();
     x.ai = r;
     return x;
@@ -2746,7 +2749,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '0eb702a928';
+  var APP_VERSION = 'e4b0f31869';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
