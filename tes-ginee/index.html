@@ -966,6 +966,13 @@ button.rw.tk,button.rw:active{background:var(--g1);box-shadow:-10px 0 0 var(--g1
 html{touch-action:pan-x pan-y}
 .kv input,.kv select,.hcari input,.kfld input{font-size:16px}
 .hcari input::placeholder{font-size:13px}
+/* jam di kotak resi: jarumnya berputar selama memuat */
+.labelcard .awb.wait:has(.jamp)::before{display:none}
+.jamp{position:absolute;left:16px;top:15px;width:22px;height:22px;fill:none;stroke:#D99A2B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.jamp path{transform-box:view-box;transform-origin:12px 12px;animation:jamPutar 1.5s linear infinite}
+.jamp .jj{animation-duration:9s}
+@keyframes jamPutar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.jamp path{animation:none}}
 </style>
 </head>
 <body>
@@ -1404,6 +1411,7 @@ var Core = (function () {
   function toast(m, ok) { var t = $('toast'); t.innerHTML = (ok ? '<svg class="tck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : '') + esc(m); t.classList.toggle('ok', !!ok); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2600); }
   function msg(el, cls, html) { if (!html) { el.hidden = true; return; } el.className = 'msg ' + cls; el.innerHTML = html; el.hidden = false; }
   function titik() { return '<span class="ldots" aria-hidden="true"><i></i><i></i><i></i></span>'; }
+  var JAM_PUTAR = '<svg class="jamp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="jm" d="M12 12V7"/><path class="jj" d="M12 12l3 2"/></svg>';   // jam berputar saat memuat
   function skKartu(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="skc" aria-hidden="true"><div class="skb skt"></div><div class="skw"><div class="skb" style="width:68%;height:14px"></div><div class="skb" style="width:88%;height:11px"></div><div class="skb skp"></div></div></div>'; return h; }
   function skBaris(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="skr" aria-hidden="true"><div class="skb" style="width:22px;height:22px;border-radius:7px;flex:none"></div><div class="skw"><div class="skb" style="width:60%;height:13px"></div><div class="skb" style="width:40%;height:10px"></div></div><div class="skb" style="width:54px;height:16px;flex:none"></div></div>'; return h; }
   function b64Bytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -1997,7 +2005,7 @@ var Core = (function () {
   };
   function ambilLabel() {
     var ini = P;
-    $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><div class="sk s"></div><span>Memuat resi' + titik() + '</span></div>';
+    $('d-label').innerHTML = '<div class="awb wait">' + JAM_PUTAR + '<div class="sk"></div><div class="sk s"></div><span>Memuat resi' + titik() + '</span></div>';
     api({ action: 'label', orderId: ini.o.orderId }).then(function (d) {
       return gambarLabel(d.pdf).then(function (blob) {
         if (P !== ini) return;
@@ -2250,7 +2258,7 @@ var Core = (function () {
   }
   function aturKirim() {
     var ini = P, o = P.o;
-    $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengambil pilihan kurir' + titik() + '</span></div>';
+    $('d-label').innerHTML = '<div class="awb wait">' + JAM_PUTAR + '<div class="sk"></div><span>Mengambil pilihan kurir' + titik() + '</span></div>';
     api({ action: 'opsiKirim', orderId: o.orderId }).then(function (d) {
       if (P !== ini) return;
       if (d.resi) { toast('Resi sudah ada, memuat ulang…'); return segarkan(o); }
@@ -2265,7 +2273,7 @@ var Core = (function () {
       if (!confirm('Atur pengiriman ' + (drop ? 'DROP OFF' : 'PICK UP') + ' sungguhan?\n\nToko: ' + o.toko + '\nPesanan: ' + o.pesanan + '\nKurir: ' + k.nama +
         '\n\n' + (drop ? 'Paket harus diantar sendiri ke ' + k.nama + '.' : 'Marketplace hanya mengizinkan PICK UP untuk pesanan ini: kurir ' + k.nama + ' akan menjemput paket.') +
         (slot ? '\nJam jemput: ' + slot.teks : '') + '\nTidak bisa dibatalkan dari aplikasi ini.')) return tombolKirim();
-      $('d-label').innerHTML = '<div class="awb wait"><div class="sk"></div><span>Mengatur pengiriman' + titik() + ' (bisa sampai 30 detik)</span></div>';
+      $('d-label').innerHTML = '<div class="awb wait">' + JAM_PUTAR + '<div class="sk"></div><span>Mengatur pengiriman' + titik() + ' (bisa sampai 30 detik)</span></div>';
       return api({ action: 'aturKirim', orderId: o.orderId, tipe: d.tipe, kurirNama: k.nama, kurirId: k.id, pickupTimeId: slot ? slot.id : '', addressId: slot ? d.alamatId : '', pickupTeks: slot ? slot.teks : '', operator: (cfg && cfg.operator) || '' }).then(function (r) {
         toast(r.status === 'SUCCESS' ? 'Pengiriman diatur. Mengambil resi…' : 'Masih diproses marketplace. Mengambil resi…', r.status === 'SUCCESS');
         if (r.status === 'SUCCESS') notifHP('Pengiriman berhasil diatur', judulX(ini) + ' · ' + (o.pesanan || ''), 'kirim');
@@ -2857,7 +2865,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '14cf1dd576';
+  var APP_VERSION = 'bc041efb50';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
