@@ -953,9 +953,8 @@ button.rw:active{opacity:.6}
 .dx .block:first-child,.dx .kv,.dx .tgrblk{margin-top:10px}
 .dx-ok{width:100%;margin-top:18px;flex:none}
 html.dark .dock .cta.tgr:not(.done){background:var(--stb);color:var(--hjt)}
-/* Semua toko geser sedikit ke kanan; jaraknya menyusut dulu sebelum tombol turun baris */
-.pilrow:has(.tgr-box.pil)::after{content:"";order:1;flex:1 1 0;max-width:18px;margin-left:-8px}
-.pilrow #toko-pil{order:2}
+/* Semua toko dilebarkan dari sebelah pil PDF sampai tepi kanan */
+.pilrow:has(.tgr-box.pil) #toko-pil{flex:1 1 auto;justify-content:center}
 </style>
 </head>
 <body>
@@ -2833,7 +2832,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'a356963ac5';
+  var APP_VERSION = '981e6e5fd1';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
