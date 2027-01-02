@@ -914,6 +914,10 @@ html.dark .ak-chips button{color:var(--ink)}
 .at-row small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-del{flex:none;border:0;background:#FCEBEB;color:#A32D2D;border-radius:12px;min-width:38px;height:38px;display:grid;place-items:center;font:inherit;font-size:12px;font-weight:800;padding:0 10px}
 .at-del svg{width:17px;height:17px}
+/* kotak tunggu label di mode gelap: kartu gelap (label asli tetap putih) */
+html.dark .awb.wait{background:var(--card);border-color:var(--line);color:var(--mut);box-shadow:none}
+html.dark .awb.wait b{color:var(--ink)}
+html.dark .awb.wait .sk{background:linear-gradient(90deg,#1c2e27 25%,#25392f 50%,#1c2e27 75%) 0 0/200% 100%}
 </style>
 </head>
 <body>
@@ -2749,7 +2753,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = '25c15b0102';
+  var APP_VERSION = 'f89d81d257';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
