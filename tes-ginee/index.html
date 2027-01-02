@@ -561,7 +561,6 @@ html.dark .osort{color:var(--g6)}
 .opane .body{min-width:0;flex:1;overflow:hidden}
 .opane .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
-.tm .i{width:13px;height:13px}
 .opanes{overflow-y:hidden;transition:height .3s ease}
 .otabs.osolo{justify-content:flex-end}
 .olist{display:flex;flex-direction:column;gap:12px}
@@ -1750,7 +1749,7 @@ var Core = (function () {
     var it = x.items[0] || {};
     return (x.items.length > 1 ? '' : (it.warna || it.variasi || '–') + ' · ') + (x.kodeToko || '?') + ' ' + x.plat + '';
   }
-  function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + ikon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>') + esc(jamTgl(x.o.dibuat)) + '</div>' : ''; }
+  function jamMasuk(x) { return x.o.dibuat ? '<div class="tm">' + esc(jamTgl(x.o.dibuat)) + '</div>' : ''; }
   function renderOrders() {
     $('sec-title').textContent = { instan: 'Instant & Sameday', siap: 'Siap dikirim ke supplier', belum: 'Resi belum diatur', cek: 'Perlu dicek dulu', semua: 'Semua pesanan' }[fStat] || 'Pesanan';
     if (lagiMuat) { if (!$('orders').querySelector('.skc')) $('orders').innerHTML = skKartu(4); return; }
@@ -2865,7 +2864,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'bc041efb50';
+  var APP_VERSION = '94418d6b6c';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
