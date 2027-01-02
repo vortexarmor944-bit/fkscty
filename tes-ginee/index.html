@@ -2098,7 +2098,7 @@ var Core = (function () {
     msg($('d-msg')); btn.disabled = true; $('wa-txt').textContent = 'Menulis ke sheet…';
     pdfP.then(function (pdf) {
       return api({ action: 'tgrSimpan', uid: x.tgrUid, resi: String(x.resi).trim().toUpperCase(), pesanan: x.pesanan || x.o.pesanan || '', ekspedisi: x.ekspedisi, kodeToko: (db.toko.filter(function (t) { return String(t.kode).toUpperCase() === String(x.kodeToko).toUpperCase(); })[0] || {}).kode || x.kodeToko,
-        penerima: String(x.penerima || '').trim(), operator: cfg.operator || '', pdf: pdf,
+        penerima: String(x.penerima || '').trim(), platform: (x.o && x.o.channel) || '', operator: cfg.operator || '', pdf: pdf,
         items: x.items.map(function (it) { return { nama: namaBarang(it), tahun: String(it.tahun || '').trim(), bahan: it.cover === 'Plastik 40' ? '40 Mikron' : '', qty: it.qty, mobil: it.mobil, jenis: it.jenis,
           warna: it.cover.indexOf('Plastik') === 0 ? it.cover + ' Mikron' : it.cover }; }) });
     }).then(function (d) {
@@ -2749,7 +2749,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'e4b0f31869';
+  var APP_VERSION = '25c15b0102';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
