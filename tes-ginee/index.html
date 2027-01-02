@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#B26A00">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -962,6 +962,10 @@ html.dark .dock .cta.tgr:not(.done){background:var(--stb);color:var(--hjt)}
 @media (max-width:380px){.pilrow:has(.tgr-box.pil) :is(.tb-pil,#toko-pil){font-size:12px;gap:4px;padding-top:7px;padding-bottom:7px}}
 button.rw{transition:background .25s,box-shadow .25s}
 button.rw.tk,button.rw:active{background:var(--g1);box-shadow:-10px 0 0 var(--g1),10px 0 0 var(--g1)}
+/* kunci zoom: cubit & ketuk dua kali mati; huruf kolom minimal 16px supaya iPhone tidak zoom sendiri */
+html{touch-action:pan-x pan-y}
+.kv input,.kv select,.hcari input,.kfld input{font-size:16px}
+.hcari input::placeholder{font-size:13px}
 </style>
 </head>
 <body>
@@ -2667,6 +2671,8 @@ var Core = (function () {
     $('dl-warna').innerHTML = Object.keys(set).map(function (h) { return '<option value="' + esc(h) + '">'; }).join('');
   }
 
+  addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });   // kunci zoom cubit di iPhone
+
   /* ---------- geser dari tepi kiri untuk kembali (halaman ikut jari) ---------- */
   (function () {
     var TEPI = 28, TOMBOL = { 'v-detail': 'btn-back', 'v-set': 'btn-set-back', 'v-ai': 'ai-back', 'v-retur': 'rt-back' };
@@ -2851,7 +2857,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'db54204235';
+  var APP_VERSION = '14cf1dd576';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
