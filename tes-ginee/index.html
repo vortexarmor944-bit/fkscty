@@ -960,6 +960,8 @@ html.dark .dock .cta.tgr:not(.done){background:var(--stb);color:var(--hjt)}
 .tb-pil .tb-dot{flex:none}
 .pilrow .tb-pil b{margin-left:0;padding:0 8px}
 @media (max-width:380px){.pilrow:has(.tgr-box.pil) :is(.tb-pil,#toko-pil){font-size:12px;gap:4px;padding-top:7px;padding-bottom:7px}}
+button.rw{transition:background .25s,box-shadow .25s}
+button.rw.tk,button.rw:active{background:var(--g1);box-shadow:-10px 0 0 var(--g1),10px 0 0 var(--g1)}
 </style>
 </head>
 <body>
@@ -2120,7 +2122,7 @@ var Core = (function () {
       if (n > 1) h += '<div class="rh">Produk ' + (i + 1) + '</div>';
       h += baris(it.jenis === 'motor' ? 'Tipe motor' : 'Tipe mobil', it.mobil, 'item', 'mobil', !String(it.mobil || '').trim() || (it.ai && it.ai.yakin === false) || it.tipeBaru);
       if (T) h += (it.tahun ? baris('Tahun', it.tahun, 'item', 'tahun') : '') + baris('Jenis cover', it.cover && it.cover.indexOf('Plastik') === 0 ? it.cover + ' mikron' : it.cover, 'item', '', !it.cover);
-      else h += baris('Varian', it.warna, 'item', 'warna', !String(it.warna || '').trim());
+      else h += baris('Varian', String(it.warna || '').toUpperCase(), 'item', 'warna', !String(it.warna || '').trim());
       h += baris('Qty', String(it.qty));
     });
     if (n > 1) h += '<div class="rh">Pengiriman</div>';
@@ -2134,8 +2136,16 @@ var Core = (function () {
     var b = e.target.closest('button'); if (!b) return;
     $('dx').dataset.s = b.dataset.s; $('dx').scrollTop = 0; $('dx-bg').hidden = false; $('dx').classList.add('on');
     requestAnimationFrame(function () { $('dx-bg').classList.add('on'); });
-    var f = b.dataset.f && P.items.length === 1 && $('d-items').querySelector('[data-f="' + b.dataset.f + '"]'); if (f) f.focus({ preventScroll: true });
+    b.classList.add('tk'); setTimeout(function () { b.classList.remove('tk'); }, 260);
+    dxMasuk();
   };
+  /* isi panel muncul berurutan; pakai animate() supaya tidak berulang saat isi digambar ulang */
+  function dxMasuk() {
+    if (!$('dx').animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    [].filter.call($('dx').querySelectorAll('.block.item>*,#dx-isi>.block>*,#d-kv>*,#dx-ok'), function (e) { return e.offsetParent; }).forEach(function (e, i) {
+      e.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120 + Math.min(i, 7) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+    });
+  }
   function dxTutup() { if (document.activeElement && $('dx').contains(document.activeElement)) document.activeElement.blur(); $('dx').classList.remove('on'); $('dx-bg').classList.remove('on'); setTimeout(function () { if (!$('dx').classList.contains('on')) $('dx-bg').hidden = true; }, 300); }
   $('dx-bg').onclick = $('dx-ok').onclick = dxTutup;
   $('btn-back').onclick = function () { P = null; go('v-home', true); renderOrders(); };
@@ -2837,7 +2847,7 @@ var Core = (function () {
   jadwalCek();
 
   /* ---------- perbarui aplikasi (seperti ResiFlow) ---------- */
-  var APP_VERSION = 'd3c34e91eb';
+  var APP_VERSION = '5771dfe7ef';
   function cekVersi() {
     fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) { var m = /var APP_VERSION = '([^']+)'/.exec(html); if (m && m[1] !== APP_VERSION) $('upd').hidden = false; }).catch(function () {});
